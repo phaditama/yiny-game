@@ -2,6 +2,7 @@ import { useLayoutEffect, useState, type CSSProperties, type RefObject } from 'r
 import { affinityIndexToElement, isUnitCard } from '../../data';
 import { useUniverse } from '../context/UniverseContext';
 import { resolveOption2CardFrame } from '../styles';
+import { getContainerScale, toLocalPoint, toLocalSize } from '../utils/stageCoords';
 import { CardArtImage } from './CardArtImage';
 import { CompassSigil, ElementIcon, LevelCrest, SubtypeIcon } from './CardIcons';
 
@@ -60,24 +61,24 @@ interface Point {
   y: number;
 }
 
+const LOGICAL_FLIGHT_CARD_W = 100;
+const LOGICAL_FLIGHT_CARD_H = 146;
+
 function measureAnchor(
   container: HTMLDivElement,
   anchor: FlightAnchorRef,
 ): Point | null {
   const cRect = container.getBoundingClientRect();
   if (cRect.width === 0 || cRect.height === 0) return null;
+  const scale = getContainerScale(container);
+  const { width: localW, height: localH } = toLocalSize(cRect.width, cRect.height, scale);
 
-  const centerOf = (el: Element): Point => {
-    const r = el.getBoundingClientRect();
-    return {
-      x: r.left + r.width / 2 - cRect.left,
-      y: r.top + r.height / 2 - cRect.top,
-    };
-  };
+  const centerOf = (el: Element): Point =>
+    toLocalPoint(el.getBoundingClientRect(), container, cRect);
 
   switch (anchor.kind) {
     case 'CENTER':
-      return { x: cRect.width / 2, y: cRect.height * 0.44 };
+      return { x: localW / 2, y: localH * 0.5 };
 
     case 'ZONE': {
       const el = container.querySelector(`[data-zone-key="${anchor.zoneKey}"]`);
@@ -109,20 +110,20 @@ function measureAnchor(
       );
       if (fallbackEl) return centerOf(fallbackEl);
       return anchor.fallbackSide === 'bottom'
-        ? { x: cRect.width / 2, y: cRect.height - 64 }
-        : { x: cRect.width - 36, y: 66 };
+        ? { x: 689, y: localH - 36 }
+        : { x: 689, y: 36 };
     }
 
     case 'HAND_EDGE': {
       const handEl = container.querySelector(`[data-hand-anchor="${anchor.side}"]`);
-      const offsetX = (anchor.slotOffset ?? 0) * 28;
+      const offsetX = (anchor.slotOffset ?? 0) * 34;
       if (handEl) {
         const pt = centerOf(handEl);
-        return { x: Math.max(36, Math.min(cRect.width - 36, pt.x + offsetX)), y: pt.y };
+        return { x: Math.max(36, Math.min(localW - 36, pt.x + offsetX)), y: pt.y };
       }
       return anchor.side === 'bottom'
-        ? { x: cRect.width / 2 + offsetX, y: cRect.height - 64 }
-        : { x: cRect.width - 36, y: 66 };
+        ? { x: 689 + offsetX, y: localH - 36 }
+        : { x: 689 + offsetX, y: 36 };
     }
   }
 }
@@ -254,7 +255,7 @@ function FlightCardFace({
       </div>
 
       <div
-        className="relative my-[2px] flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-[3px] border"
+        className="relative my-[3px] flex aspect-[16/11] w-full shrink-0 items-center justify-center overflow-hidden rounded-[3.5px] border"
         style={{
           borderColor: `${frame.innerAccent}85`,
           background: `radial-gradient(circle at center, ${affinityColor}34 0%, #050812 90%)`,
@@ -276,10 +277,10 @@ function FlightCardFace({
           </span>
         )}
         <CardArtImage imagePath={card.imagePath} alt={card.name} />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/92 via-slate-950/50 to-transparent px-0.5 pb-[1px] pt-1.5">
-          <div className="truncate text-[6px] font-extrabold leading-none text-slate-100">
-            {card.name}
-          </div>
+      </div>
+      <div className="relative z-10 flex min-h-0 flex-1 items-center rounded-[3px] border border-white/10 bg-slate-950/90 px-1 py-[2px]">
+        <div className="line-clamp-2 text-[7px] font-extrabold leading-[1.1] text-slate-100">
+          {card.name}
         </div>
       </div>
     </div>
@@ -291,10 +292,6 @@ export function CardFlightLayer({ containerRef, flights }: CardFlightLayerProps)
   const [coords, setCoords] = useState<
     Record<number, { from: Point; to: Point; center: Point }>
   >({});
-  const [flightCardSize, setFlightCardSize] = useState<{ w: number; h: number }>({
-    w: 62,
-    h: 78,
-  });
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -305,24 +302,12 @@ export function CardFlightLayer({ containerRef, flights }: CardFlightLayerProps)
 
     const compute = () => {
       const cRect = container.getBoundingClientRect();
+      const scale = getContainerScale(container);
+      const { width: localW, height: localH } = toLocalSize(cRect.width, cRect.height, scale);
       const matEl = container.querySelector('.playmat-surface');
-      const mRect = matEl?.getBoundingClientRect();
-      const center: Point = mRect
-        ? {
-            x: mRect.left + mRect.width / 2 - cRect.left,
-            y: mRect.top + mRect.height / 2 - cRect.top,
-          }
-        : { x: cRect.width / 2, y: cRect.height * 0.44 };
-
-      const sampleSlot = container.querySelector('[data-zone-key^="deploy-"]');
-      if (sampleSlot) {
-        const sr = sampleSlot.getBoundingClientRect();
-        if (sr.width >= 36 && sr.height >= 44) {
-          const w = Math.max(46, Math.min(136, Math.round(sr.width * 0.92)));
-          const h = Math.max(58, Math.min(170, Math.round(sr.height * 0.92)));
-          setFlightCardSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
-        }
-      }
+      const center: Point = matEl
+        ? toLocalPoint(matEl.getBoundingClientRect(), container, cRect)
+        : { x: localW / 2, y: localH * 0.5 };
 
       const next: Record<number, { from: Point; to: Point; center: Point }> = {};
       for (const f of flights) {
@@ -462,11 +447,11 @@ export function CardFlightLayer({ containerRef, flights }: CardFlightLayerProps)
           f.style === 'CONVERGE'
             ? 0.45
             : f.style === 'ASH_DISCARD' || f.style === 'RECYCLE_RESERVE'
-              ? 0.78
+              ? 0.88
               : f.style === 'CONCEAL'
-                ? 0.76
+                ? 1
                 : f.style === 'RELIC_ABSORB'
-                  ? 0.82
+                  ? 0.92
                   : 1;
         const o1 =
           f.style === 'CONVERGE'
@@ -536,8 +521,8 @@ export function CardFlightLayer({ containerRef, flights }: CardFlightLayerProps)
             data-flight-face={showBackOnly ? 'back' : f.faceMode.toLowerCase()}
             style={{
               ...cssVars,
-              width: `${flightCardSize.w}px`,
-              height: `${flightCardSize.h}px`,
+              width: `${LOGICAL_FLIGHT_CARD_W}px`,
+              height: `${LOGICAL_FLIGHT_CARD_H}px`,
             }}
             className={`pointer-events-none absolute left-0 top-0 will-change-transform ${animClass}`}
           >

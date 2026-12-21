@@ -169,8 +169,9 @@ export function CardPreview({
   const handleDownloadPng = async () => {
     setExporting(true);
     try {
-      const W = 640;
-      const H = 920;
+      // Blueprint v4 Official 59×86 mm export ratio (590×860 @ 10 px/mm) with 16:11 art window
+      const W = 590;
+      const H = 860;
       const canvas = document.createElement('canvas');
       canvas.width = W;
       canvas.height = H;
@@ -193,36 +194,36 @@ export function CardPreview({
 
       // Header bar
       ctx.fillStyle = 'rgba(6, 9, 18, 0.82)';
-      ctx.fillRect(38, 40, W - 76, 72);
+      ctx.fillRect(36, 38, W - 72, 68);
       ctx.strokeStyle = frameAccent;
       ctx.lineWidth = 2;
-      ctx.strokeRect(38, 40, W - 76, 72);
+      ctx.strokeRect(36, 38, W - 72, 68);
 
       ctx.fillStyle = '#f8fafc';
-      ctx.font = '800 30px system-ui, -apple-system, sans-serif';
-      ctx.fillText(card.name, 56, 86, W - 220);
+      ctx.font = '800 28px system-ui, -apple-system, sans-serif';
+      ctx.fillText(card.name, 52, 82, W - 210);
 
       ctx.fillStyle = affinityEntry ? affinityEntry.color : frameAccent;
-      ctx.font = '800 20px system-ui, sans-serif';
+      ctx.font = '800 18px system-ui, sans-serif';
       const rightTag = affinityEntry
         ? affinityEntry.label.toUpperCase()
         : catLabel.toUpperCase();
       const tagWidth = ctx.measureText(rightTag).width;
-      ctx.fillText(rightTag, W - 56 - tagWidth, 83);
+      ctx.fillText(rightTag, W - 52 - tagWidth, 79);
 
       // Level / Subtype row
       ctx.fillStyle = '#fde68a';
-      ctx.font = '700 20px system-ui, sans-serif';
+      ctx.font = '700 18px system-ui, sans-serif';
       const subRow = isUnitCard(card)
         ? `◆ Lv ${card.level}  •  ${tagEntry?.label ?? ''}  •  ${catLabel}${subtypeLabel ? ` (${subtypeLabel})` : ''}`
         : `${catLabel}${subtypeLabel ? `  •  ${subtypeLabel}` : ''}`;
-      ctx.fillText(subRow, 46, 144, W - 92);
+      ctx.fillText(subRow, 44, 136, W - 88);
 
-      // Art window
-      const artX = 48;
-      const artY = 162;
-      const artW = W - 96;
-      const artH = 374;
+      // Exact 16:11 Art window (502×345 px -> 502/345 = 1.455 ≈ 16/11)
+      const artX = 44;
+      const artY = 152;
+      const artW = W - 88;
+      const artH = 345;
       ctx.fillStyle = '#090d1a';
       ctx.fillRect(artX, artY, artW, artH);
 
@@ -266,10 +267,10 @@ export function CardPreview({
       ctx.strokeRect(artX, artY, artW, artH);
 
       // Rules text box
-      const boxX = 48;
-      const boxY = 556;
-      const boxW = W - 96;
-      const boxH = 232;
+      const boxX = 44;
+      const boxY = 514;
+      const boxW = W - 88;
+      const boxH = 234;
       ctx.fillStyle = 'rgba(6, 10, 20, 0.9)';
       ctx.fillRect(boxX, boxY, boxW, boxH);
       ctx.strokeStyle = `${frameAccent}88`;
@@ -277,33 +278,33 @@ export function CardPreview({
       ctx.strokeRect(boxX, boxY, boxW, boxH);
 
       ctx.fillStyle = '#e2e8f0';
-      ctx.font = '500 21px system-ui, sans-serif';
-      const lines = wrapCanvasText(ctx, displayText, boxW - 36);
+      ctx.font = '500 20px system-ui, sans-serif';
+      const lines = wrapCanvasText(ctx, displayText, boxW - 32);
       lines.slice(0, 7).forEach((line, idx) => {
-        ctx.fillText(line, boxX + 18, boxY + 38 + idx * 29);
+        ctx.fillText(line, boxX + 16, boxY + 36 + idx * 28);
       });
 
       // Footer
       ctx.fillStyle = 'rgba(4, 7, 15, 0.92)';
-      ctx.fillRect(48, 804, W - 96, 68);
+      ctx.fillRect(44, 762, W - 88, 62);
       ctx.strokeStyle = `${frameAccent}99`;
-      ctx.strokeRect(48, 804, W - 96, 68);
+      ctx.strokeRect(44, 762, W - 88, 62);
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '700 18px ui-monospace, monospace';
-      ctx.fillText(`${card.id} • ${universeTitle}`, 66, 845);
+      ctx.font = '700 16px ui-monospace, monospace';
+      ctx.fillText(`${card.id} • ${universeTitle}`, 60, 800);
 
       if (isUnitCard(card)) {
         ctx.fillStyle = '#ffffff';
-        ctx.font = '900 28px ui-monospace, monospace';
+        ctx.font = '900 25px ui-monospace, monospace';
         const statText = `ATK ${card.atk}  /  DEF ${card.def}`;
         const sw = ctx.measureText(statText).width;
-        ctx.fillText(statText, W - 66 - sw, 848);
+        ctx.fillText(statText, W - 60 - sw, 803);
       } else if (subtypeLabel) {
         ctx.fillStyle = '#fcd34d';
-        ctx.font = '800 22px system-ui, sans-serif';
+        ctx.font = '800 20px system-ui, sans-serif';
         const lw = ctx.measureText(subtypeLabel).width;
-        ctx.fillText(subtypeLabel, W - 66 - lw, 846);
+        ctx.fillText(subtypeLabel, W - 60 - lw, 801);
       }
 
       const url = canvas.toDataURL('image/png');
@@ -344,7 +345,8 @@ export function CardPreview({
       <div className="flex justify-center">
         {showBack ? (
           <div
-            className="relative flex h-[400px] w-[278px] flex-col items-center justify-center rounded-2xl border-2 shadow-[0_14px_40px_rgba(0,0,0,0.85)]"
+            data-studio-card-back="true"
+            className="relative flex h-[400px] w-[274px] aspect-[59/86] flex-col items-center justify-center rounded-2xl border-2 shadow-[0_14px_40px_rgba(0,0,0,0.85)]"
             style={{
               borderColor: `${theme.cardBackCrestTint}aa`,
               background: `linear-gradient(155deg, ${theme.baseMatTint}, #070a14 70%, #03050a)`,
@@ -371,7 +373,7 @@ export function CardPreview({
         ) : (
           <div
             data-studio-card-tier={frame.tier}
-            className="relative flex h-[400px] w-[278px] flex-col justify-between overflow-hidden rounded-2xl border-2 p-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.85)]"
+            className="relative flex h-[400px] w-[274px] aspect-[59/86] flex-col justify-between overflow-hidden rounded-2xl border-2 p-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.85)]"
             style={{
               borderColor: frame.outerBorder,
               background: frame.background,

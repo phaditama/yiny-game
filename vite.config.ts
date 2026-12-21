@@ -21,7 +21,7 @@ export default defineConfig({
         id: '/',
         name: 'YINY',
         short_name: 'YINY',
-        description: 'Fast portrait-mobile tactical duel card game.',
+        description: 'Fast landscape tactical duel card game.',
         start_url: '/',
         display: 'standalone',
         orientation: 'landscape',

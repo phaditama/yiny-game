@@ -520,7 +520,7 @@ export function CardInspectorDrawer({
           background: frame.background,
           boxShadow: `${frame.boxShadow}, 0 20px 55px rgba(0,0,0,0.92)`,
         }}
-        className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,620px)] overflow-y-auto rounded-2xl border-2 p-4 [@media(max-height:480px)]:p-3"
+        className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,620px)] overflow-y-auto rounded-2xl border-2 p-4"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-2">

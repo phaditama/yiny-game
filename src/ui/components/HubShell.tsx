@@ -44,10 +44,10 @@ export function HubShell({
       data-hub-shell="true"
       className="yiny-hub-grid h-full w-full overflow-hidden bg-[#050811] text-slate-100"
     >
-      {/* Left Navigation Rail (~18-20%, compact icon + short-label under max-height: 480px) */}
+      {/* Left Navigation Rail (~18-20%) */}
       <nav
         aria-label="Main Navigation"
-        className="flex h-full min-h-0 flex-col justify-between border-r border-amber-500/25 bg-gradient-to-b from-[#0c1222] via-[#090d19] to-[#05070e] p-2.5 max-[480px]:p-1.5"
+        className="flex h-full min-h-0 flex-col justify-between border-r border-amber-500/25 bg-gradient-to-b from-[#0c1222] via-[#090d19] to-[#05070e] p-2.5"
       >
         <div className="flex min-h-0 flex-col gap-2">
           {/* Brand + Active Universe Chip */}
@@ -100,10 +100,7 @@ export function HubShell({
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="w-4 shrink-0 text-center text-xs">{item.icon}</span>
-                    <span className="yiny-compact-hide truncate">{item.label}</span>
-                    <span className="hidden truncate text-[10px] [@media(max-height:480px)]:inline">
-                      {item.shortLabel}
-                    </span>
+                    <span className="truncate">{item.label}</span>
                   </span>
                   {item.disabled && (
                     <span className="shrink-0 rounded-full border border-slate-700/80 bg-slate-900 px-1.5 py-0.5 text-[7px] font-black uppercase tracking-wider text-slate-500">
@@ -132,8 +129,8 @@ export function HubShell({
             <SpeedToggleButton />
             <MuteToggleButton />
           </div>
-          <span className="yiny-compact-hide truncate font-mono text-[8px] font-bold uppercase tracking-wider text-slate-500">
-            Landscape
+          <span className="truncate font-mono text-[8px] font-bold uppercase tracking-wider text-slate-500">
+            Desktop 16:9
           </span>
         </div>
       </nav>
@@ -154,14 +151,14 @@ export function CodexRulesView() {
   const affinities = activeUniverse.glossary.affinities;
 
   return (
-    <div className="hand-scroll h-full w-full overflow-y-auto p-4 [@media(max-height:480px)]:p-2.5">
+    <div className="hand-scroll h-full w-full overflow-y-auto p-4">
       <div className="mx-auto max-w-4xl space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 pb-2">
           <div>
             <p className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-300/90">
               Universal Tactical Codex
             </p>
-            <h1 className="text-lg font-black text-white [@media(max-height:480px)]:text-sm">
+            <h1 className="text-lg font-black text-white">
               YINY Core Rules &amp; {activeUniverse.manifest.title} Cycle
             </h1>
           </div>

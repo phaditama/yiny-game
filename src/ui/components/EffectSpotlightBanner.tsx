@@ -53,11 +53,11 @@ export function EffectSpotlightBanner({
         borderColor: `${frameAccent}dd`,
         boxShadow: `0 12px 30px rgba(0,0,0,0.9), 0 0 22px ${frameAccent}45`,
       }}
-      className="effect-banner-slide pointer-events-auto absolute inset-x-3 top-2 z-40 mx-auto flex max-w-md cursor-pointer items-center gap-2.5 rounded-xl border-2 bg-gradient-to-r from-[#1a1308]/95 via-[#0f1526]/95 to-[#17102a]/95 px-2.5 py-2 text-left backdrop-blur-md transition active:scale-[0.99] [@media(max-height:480px)]:inset-x-2 [@media(max-height:480px)]:top-1.5 [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:px-2 [@media(max-height:480px)]:py-1.5"
+      className="effect-banner-slide pointer-events-auto absolute inset-x-4 top-[142px] z-40 mx-auto flex max-w-md cursor-pointer items-center gap-2.5 rounded-xl border-2 bg-gradient-to-r from-[#1a1308]/95 via-[#0f1526]/95 to-[#17102a]/95 px-2.5 py-2 text-left backdrop-blur-md transition active:scale-[0.99]"
     >
-      {/* Compact Card Mini-Art */}
+      {/* Compact 59:86 Card Mini-Art */}
       <div
-        className="relative flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-slate-950 shadow-inner [@media(max-height:480px)]:h-9 [@media(max-height:480px)]:w-7"
+        className="relative flex h-[52px] w-[36px] shrink-0 items-center justify-center overflow-hidden rounded-md border bg-slate-950 shadow-inner"
         style={{
           borderColor: `${frameAccent}aa`,
           background: `radial-gradient(circle at center, ${affinityColor}38 0%, #050812 92%)`,

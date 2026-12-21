@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react';
 import type { ActiveRelicTether } from '../types';
+import { toLocalPoint } from '../utils/stageCoords';
 
 interface RelicTetherOverlayProps {
   boardRef: RefObject<HTMLDivElement | null>;
@@ -39,14 +40,16 @@ export function RelicTetherOverlay({
           `[data-zone-key="strat-${t.relicOwner}-${t.relicSlot}"]`,
         );
         if (!unitEl || !relicEl) continue;
-        // getBoundingClientRect() returns exact screen-space coordinates on the flat 5x2 playmat
+        // Convert viewport rects into board-local logical pixels (scale-safe under 1280×720 stage scaling)
         const uRect = unitEl.getBoundingClientRect();
         const rRect = relicEl.getBoundingClientRect();
+        const p1 = toLocalPoint(uRect, board, boardRect);
+        const p2 = toLocalPoint(rRect, board, boardRect);
         next.push({
-          x1: uRect.left + uRect.width / 2 - boardRect.left,
-          y1: uRect.top + uRect.height / 2 - boardRect.top,
-          x2: rRect.left + rRect.width / 2 - boardRect.left,
-          y2: rRect.top + rRect.height / 2 - boardRect.top,
+          x1: p1.x,
+          y1: p1.y,
+          x2: p2.x,
+          y2: p2.y,
         });
       }
       setLines(next);

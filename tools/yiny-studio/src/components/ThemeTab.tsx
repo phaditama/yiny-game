@@ -434,10 +434,11 @@ export function ThemeTab({
           </div>
         </div>
 
-        {/* Portrait Mobile Frame Container */}
+        {/* Blueprint v4 Hybrid 5×2 Mini Nexus Mat Preview */}
         <div className="flex flex-1 items-center justify-center overflow-y-auto py-1">
           <div
-            className="relative w-full max-w-[356px] overflow-hidden rounded-2xl border p-2.5 shadow-2xl"
+            data-studio-hybrid-mat="true"
+            className="relative w-full max-w-[520px] overflow-hidden rounded-2xl border p-2.5 shadow-2xl"
             style={{
               backgroundColor: theme.baseMatTint,
               borderColor: `${theme.borderAccent}99`,
@@ -539,8 +540,8 @@ export function ThemeTab({
               </div>
             )}
 
-            {/* Opponent 5x2 Grid */}
-            <div className="relative z-10 grid grid-cols-5 grid-rows-2 gap-1.5">
+            {/* Opponent Hybrid 5×2 Grid (0.685fr outer 59:86 cols | 1fr square center cols) */}
+            <div className="relative z-10 grid grid-cols-[0.685fr_1fr_1fr_1fr_0.685fr] grid-rows-2 gap-1.5">
               {/* Row 1 (Back): Reserve, S1, S2, S3, Evolution */}
               <PreviewStackSlot
                 zoneTitle="Reserve Zone"
@@ -554,6 +555,7 @@ export function ThemeTab({
                 zoneTitle="Strategy Zone"
                 shortLabel="STR"
                 borderAccent={theme.borderAccent}
+                square
               />
               <PreviewCardBackSlot
                 zoneTitle="Strategy Zone (Set Card)"
@@ -566,6 +568,7 @@ export function ThemeTab({
                 zoneTitle="Strategy Zone"
                 shortLabel="STR"
                 borderAccent={theme.borderAccent}
+                square
               />
               <PreviewStackSlot
                 zoneTitle="Evolution Zone"
@@ -590,6 +593,7 @@ export function ThemeTab({
                 zoneTitle="Unit Zone"
                 shortLabel="UNIT"
                 borderAccent={theme.borderAccent}
+                square
               />
               <PreviewMiniUnitSlot
                 zoneTitle="Unit Zone (Special Attack Stance)"
@@ -609,6 +613,7 @@ export function ThemeTab({
                 zoneTitle="Unit Zone"
                 shortLabel="UNIT"
                 borderAccent={theme.borderAccent}
+                square
               />
               <PreviewEmptySlot
                 zoneTitle="Field Zone"
@@ -617,8 +622,8 @@ export function ThemeTab({
               />
             </div>
 
-            {/* Midline Divider + Phase Pill */}
-            <div className="relative z-10 my-2.5 flex items-center justify-between gap-2 px-1">
+            {/* Thin Decorative Midline Seam */}
+            <div className="relative z-10 my-1.5 flex items-center justify-between gap-2 px-1">
               <div
                 className="h-[1px] flex-1"
                 style={{
@@ -626,13 +631,13 @@ export function ThemeTab({
                 }}
               />
               <span
-                className="rounded-full border px-2.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-slate-100"
+                className="rounded-full border px-2 py-0 text-[8px] font-black uppercase tracking-widest text-slate-100"
                 style={{
                   borderColor: `${theme.borderAccent}aa`,
                   backgroundColor: 'rgba(6, 10, 20, 0.85)',
                 }}
               >
-                {universeTitle} • ACTION
+                {universeTitle} • NEXUS MAT
               </span>
               <div
                 className="h-[1px] flex-1"
@@ -642,8 +647,8 @@ export function ThemeTab({
               />
             </div>
 
-            {/* Player 5x2 Grid */}
-            <div className="relative z-10 grid grid-cols-5 grid-rows-2 gap-1.5">
+            {/* Player Hybrid 5×2 Grid (0.685fr outer 59:86 cols | 1fr square center cols) */}
+            <div className="relative z-10 grid grid-cols-[0.685fr_1fr_1fr_1fr_0.685fr] grid-rows-2 gap-1.5">
               {/* Row 1 (Front): Field, U1, U2, U3, Discard */}
               {previewFieldAura !== 'NONE' ? (
                 <PreviewMiniStrategySlot
@@ -729,11 +734,13 @@ export function ThemeTab({
                 frameAccent={theme.frameAccents.spell}
                 borderAccent={theme.borderAccent}
                 baseMatTint={theme.baseMatTint}
+                square
               />
               <PreviewEmptySlot
                 zoneTitle="Strategy Zone"
                 shortLabel="STR"
                 borderAccent={theme.borderAccent}
+                square
               />
               <PreviewMiniStrategySlot
                 zoneTitle="Strategy Zone (Active Trap)"
@@ -744,6 +751,7 @@ export function ThemeTab({
                 frameAccent={theme.frameAccents.trap}
                 borderAccent={theme.borderAccent}
                 baseMatTint={theme.baseMatTint}
+                square
               />
               <PreviewStackSlot
                 zoneTitle="Reserve Zone"
@@ -765,15 +773,19 @@ function PreviewEmptySlot({
   zoneTitle,
   shortLabel,
   borderAccent,
+  square = false,
 }: {
   zoneTitle: string;
   shortLabel: string;
   borderAccent: string;
+  square?: boolean;
 }) {
   return (
     <div
       title={zoneTitle}
-      className="relative flex aspect-[4/5] items-center justify-center rounded-md border bg-slate-950/60 shadow-[inset_0_1px_8px_rgba(0,0,0,0.65)]"
+      className={`relative flex items-center justify-center rounded-md border bg-slate-950/60 shadow-[inset_0_1px_8px_rgba(0,0,0,0.65)] ${
+        square ? 'aspect-square' : 'aspect-[59/86]'
+      }`}
       style={{ borderColor: `${borderAccent}44` }}
     >
       <div
@@ -812,11 +824,11 @@ function PreviewStackSlot({
   return (
     <div
       title={`${zoneTitle} (${count})`}
-      className="relative flex aspect-[4/5] items-center justify-center rounded-md border bg-slate-950/55"
+      className="relative flex aspect-[59/86] items-center justify-center rounded-md border bg-slate-950/55"
       style={{ borderColor: `${borderAccent}4d` }}
     >
       <div
-        className="relative flex h-[88%] w-[86%] flex-col items-center justify-center overflow-hidden rounded-[5px] border"
+        className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-[5px] border"
         style={{
           borderColor: `${cardBackTint}b8`,
           background: faceUpTop
@@ -873,12 +885,12 @@ function PreviewCardBackSlot({
   return (
     <div
       title={zoneTitle}
-      className="relative flex aspect-[4/5] items-center justify-center rounded-md border bg-slate-950/55"
+      className="relative flex aspect-square items-center justify-center rounded-md border bg-slate-950/55"
       style={{ borderColor: `${borderAccent}4d` }}
     >
       <div
         className={`relative flex items-center justify-center rounded-[5px] border shadow-[0_4px_10px_rgba(0,0,0,0.75)] ${
-          horizontal ? 'h-[64%] w-[92%]' : 'h-[90%] w-[90%]'
+          horizontal ? 'h-[68.5%] w-full' : 'h-full w-[68.5%]'
         }`}
         style={{
           borderColor: `${cardBackTint}cc`,
@@ -909,6 +921,7 @@ function PreviewMiniStrategySlot({
   borderAccent,
   baseMatTint,
   glowColor,
+  square = false,
 }: {
   zoneTitle: string;
   name: string;
@@ -919,17 +932,22 @@ function PreviewMiniStrategySlot({
   borderAccent: string;
   baseMatTint: string;
   glowColor?: string;
+  square?: boolean;
 }) {
   const isField = category === 'Divine Intervention';
   return (
     <div
       title={`${zoneTitle}: ${name}`}
-      className="relative flex aspect-[4/5] items-center justify-center rounded-md border bg-slate-950/55"
+      className={`relative flex items-center justify-center rounded-md border bg-slate-950/55 ${
+        square ? 'aspect-square' : 'aspect-[59/86]'
+      }`}
       style={{ borderColor: `${borderAccent}55` }}
     >
       <div
         data-studio-mat-tier={isField ? 'FIELD' : category === 'Trap Card' ? 'TRAP' : 'SPELL'}
-        className="relative flex h-[92%] w-[92%] flex-col justify-between overflow-hidden rounded-[5px] border-[1.5px] p-1 shadow-[0_4px_10px_rgba(0,0,0,0.75)]"
+        className={`relative flex flex-col justify-between overflow-hidden rounded-[5px] border-[1.5px] p-1 shadow-[0_4px_10px_rgba(0,0,0,0.75)] ${
+          square ? 'h-full w-[68.5%]' : 'h-full w-full'
+        }`}
         style={{
           borderColor: frameAccent,
           background: isField
@@ -1023,13 +1041,14 @@ function PreviewMiniUnitSlot({
   return (
     <div
       title={`${zoneTitle}: ${name} (${affinityLabel} Lv ${level} • ${atk}/${def})`}
-      className="relative flex aspect-[4/5] items-center justify-center rounded-md border bg-slate-950/55"
+      className="relative flex aspect-square items-center justify-center rounded-md border bg-slate-950/55"
       style={{ borderColor: `${borderAccent}55` }}
     >
       <div
         data-studio-mat-tier={tier}
+        data-studio-unit-stance={stance}
         className={`relative flex flex-col justify-between overflow-visible rounded-[5px] border-[1.5px] shadow-[0_4px_10px_rgba(0,0,0,0.8)] ${
-          isDef ? 'h-[66%] w-[94%] px-1 pb-2 pt-0.5' : 'h-[92%] w-[92%] px-1 pb-2 pt-0.5'
+          isDef ? 'h-[68.5%] w-full px-1 pb-2 pt-0.5' : 'h-full w-[68.5%] px-1 pb-2 pt-0.5'
         }`}
         style={{
           borderColor: affinityColor,

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState, type RefObject } from 'react';
 import type { ElementType } from '../../data/types';
+import { toLocalPoint } from '../utils/stageCoords';
 
 export type VfxItem =
   | { id: number; kind: 'SLASH'; targetKey: string; element?: ElementType | null }
@@ -57,10 +58,7 @@ function measureZoneCenter(
   if (!el) return null;
   const cRect = container.getBoundingClientRect();
   const r = el.getBoundingClientRect();
-  return {
-    x: r.left + r.width / 2 - cRect.left,
-    y: r.top + r.height / 2 - cRect.top,
-  };
+  return toLocalPoint(r, container, cRect);
 }
 
 export function VfxOverlay({

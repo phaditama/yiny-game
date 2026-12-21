@@ -9,7 +9,7 @@ interface CardStackSlotProps {
   kind: 'reserve' | 'evolution' | 'fallen';
   count: number;
   topCardId?: string | null;
-  heightClass: string;
+  heightClass?: string;
   label: string;
   title?: string;
   zoneKey?: string;
@@ -17,6 +17,11 @@ interface CardStackSlotProps {
   voidBadgeSide?: 'left' | 'right';
   voidBadgeKey?: string;
   shuffleTick?: number;
+  /** Optional contextual action pill (e.g., pulsing DRAW on RSV during Draw Phase or EVOLVE on EVO) */
+  actionPillLabel?: string | null;
+  actionPillTone?: 'cyan' | 'gold';
+  isActionReady?: boolean;
+  onActionPillClick?: () => void;
   onOpenZone?: () => void;
   onOpenVoid?: () => void;
 }
@@ -41,11 +46,16 @@ function buildStackShadow(
   return parts.join(', ');
 }
 
+/**
+ * Blueprint v4 Outer Column Stack Slot (exact 100×146 px, aspect-[59/86]).
+ * Keeps count pills, zone labels, and collapsed Void badges inside the always-exposed
+ * middle/inner band (away from the outer 15px rim reserved for Pass V2 resting 50% hands).
+ */
 export function CardStackSlot({
   kind,
   count,
   topCardId = null,
-  heightClass,
+  heightClass = 'h-[146px] w-[100px]',
   label,
   title,
   zoneKey,
@@ -53,6 +63,10 @@ export function CardStackSlot({
   voidBadgeSide = 'left',
   voidBadgeKey,
   shuffleTick = 0,
+  actionPillLabel = null,
+  actionPillTone = 'cyan',
+  isActionReady = false,
+  onActionPillClick,
   onOpenZone,
   onOpenVoid,
 }: CardStackSlotProps) {
@@ -95,6 +109,7 @@ export function CardStackSlot({
     const t = window.setTimeout(() => setShuffling(false), 260);
     return () => window.clearTimeout(t);
   }, [shuffleTick]);
+
   const topCard =
     kind === 'fallen' && count > 0 && topCardId
       ? activeUniverse.getCardById(topCardId) ?? null
@@ -135,39 +150,39 @@ export function CardStackSlot({
 
   const content =
     count === 0 ? (
-      /* Empty etched geometric recess */
+      /* Empty etched geometric recess (100×146 px) */
       <div className="stone-slot flex h-full w-full flex-col items-center justify-center rounded-md text-center">
-        <span className="text-[7px] font-extrabold uppercase tracking-[0.14em] text-slate-500">
+        <span className="text-[8px] font-extrabold uppercase tracking-[0.16em] text-slate-500">
           {label}
         </span>
-        <span className="mt-0.5 font-mono text-[10px] font-bold text-slate-600">
+        <span className="mt-0.5 font-mono text-xs font-bold text-slate-600">
           0
         </span>
       </div>
     ) : topCard && topFrame ? (
-      /* Top Discard Zone Card styled with Option 2 framing */
+      /* Top Discard Zone Card styled with Option 2 framing at exact 100×146 px */
       <div
         style={{
           boxShadow: stackShadow,
           borderColor: topFrame.outerBorder,
           background: topFrame.background,
         }}
-        className="relative flex h-[92%] w-[92%] flex-col justify-between overflow-hidden rounded-[5px] border-[1.5px] p-[3px] text-left"
+        className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-[6px] border-[1.5px] p-[4px] text-left"
       >
         {(topFrame.tier === 'EVOLVED' ||
           topFrame.tier === 'SPECIAL' ||
           topFrame.tier === 'FIELD') && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-[2px] z-[5] rounded-[3px] border"
+            className="pointer-events-none absolute inset-[2px] z-[5] rounded-[4px] border"
             style={{ borderColor: `${topInnerAccent}88` }}
           />
         )}
-        <span className="relative z-10 rounded-[2px] bg-slate-950/85 px-1 py-[0.5px] text-[5.5px] font-black uppercase tracking-wider text-amber-200/90">
+        <span className="relative z-10 rounded-[2.5px] bg-slate-950/85 px-1 py-[1px] text-[6.5px] font-black uppercase tracking-wider text-amber-200/90">
           {label}
         </span>
         <div
-          className="relative my-[2px] flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-[2.5px] border"
+          className="relative my-[3px] flex aspect-[16/11] w-full shrink-0 items-center justify-center overflow-hidden rounded-[3px] border"
           style={{
             borderColor: `${topInnerAccent}88`,
             background: `radial-gradient(circle at center, ${topAffinityColor}34 0%, #050812 90%)`,
@@ -176,7 +191,7 @@ export function CardStackSlot({
           {topEl ? (
             <ElementIcon
               element={topEl}
-              className="h-4 w-4 opacity-70"
+              className="h-5 w-5 opacity-70"
               style={{ color: topAffinityColor }}
             />
           ) : (
@@ -184,48 +199,48 @@ export function CardStackSlot({
               <SubtypeIcon
                 category={topCard.category}
                 subtype={topCard.subtype}
-                className="h-4 w-4 opacity-75"
+                className="h-5 w-5 opacity-75"
               />
             </span>
           )}
           <CardArtImage imagePath={topCard.imagePath} alt={topCard.name} />
         </div>
-        <div className="yiny-compact-hide relative z-10 truncate rounded-[2px] bg-slate-950/90 px-1 py-[0.5px] text-[6px] font-extrabold leading-tight text-slate-100">
+        <div className="relative z-10 flex-1 truncate rounded-[2.5px] bg-slate-950/90 px-1 py-[2px] text-[7px] font-extrabold leading-tight text-slate-100">
           {topCard.name}
         </div>
       </div>
     ) : (
-      /* Reserve or Evolution Card-Back Stack lying flat on mat */
+      /* Reserve or Evolution Card-Back Stack lying flat on mat (exact 100×146 px) */
       <div
         style={{
           boxShadow: stackShadow,
           borderColor: `${cardBackTint}b8`,
           background: `linear-gradient(155deg, ${uniTheme.baseMatTint}, #080b15 65%, #04060c)`,
         }}
-        className="relative flex h-[92%] w-[92%] flex-col items-center justify-between rounded-[5px] border p-1"
+        className="relative flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-[6px] border-[1.5px] p-1.5"
       >
         <div
-          className="pointer-events-none absolute inset-[2.5px] rounded-[3px] border opacity-30"
+          className="pointer-events-none absolute inset-[4px] rounded-[4px] border opacity-30"
           style={{ borderColor: cardBackTint }}
         />
-        <span className="text-[6px] font-black uppercase tracking-wider text-slate-300/85">
+        <span className="relative z-10 rounded bg-slate-950/80 px-1.5 py-0.5 text-[7px] font-black uppercase tracking-[0.14em] text-slate-200">
           {label}
         </span>
         <CompassSigil
-          className="h-5 w-5 opacity-85"
+          className="h-7 w-7 opacity-85"
           style={{
             color: cardBackTint,
-            filter: `drop-shadow(0 0 5px ${cardBackTint}55)`,
+            filter: `drop-shadow(0 0 6px ${cardBackTint}55)`,
           }}
         />
-        <span className="h-1.5" />
+        <span className="h-4" />
       </div>
     );
 
   return (
     <div
       data-zone-key={zoneKey}
-      className={`relative flex ${heightClass} w-full items-center justify-center`}
+      className={`relative flex shrink-0 items-center justify-center overflow-visible ${heightClass}`}
     >
       <div
         className={`flex h-full w-full items-center justify-center ${
@@ -235,9 +250,15 @@ export function CardStackSlot({
         {isInteractive ? (
           <button
             type="button"
-            onClick={onOpenZone}
+            data-stack-action={actionPillLabel ? actionPillLabel.toLowerCase() : undefined}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenZone?.();
+            }}
             title={title}
-            className="flex h-full w-full cursor-pointer items-center justify-center rounded-md transition hover:brightness-115 active:brightness-125"
+            className={`flex h-full w-full cursor-pointer items-center justify-center rounded-md transition hover:brightness-115 active:brightness-125 ${
+              isActionReady ? 'zone-legal-pulse' : ''
+            }`}
           >
             {content}
           </button>
@@ -251,10 +272,33 @@ export function CardStackSlot({
         )}
       </div>
 
-      {/* Crisp Flat Count Pill */}
+      {/* Subtle Pulsing Contextual Pill on RSV (DRAW) or EVO (EVOLVE) inside exposed inner band */}
+      {actionPillLabel && (
+        <button
+          type="button"
+          data-on-mat-stack-pill={actionPillLabel.toLowerCase()}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (onActionPillClick) {
+              onActionPillClick();
+            } else {
+              onOpenZone?.();
+            }
+          }}
+          className={`absolute top-4 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full border px-2 py-0.5 text-[8.5px] font-black uppercase tracking-[0.14em] shadow-[0_4px_14px_rgba(0,0,0,0.92)] transition active:scale-95 ${
+            actionPillTone === 'gold'
+              ? 'animate-pulse border-amber-200 bg-gradient-to-r from-amber-600 to-orange-600 text-white hover:from-amber-500 hover:to-orange-500'
+              : 'animate-pulse border-cyan-200 bg-gradient-to-r from-cyan-600 to-sky-600 text-white hover:from-cyan-500 hover:to-sky-500'
+          }`}
+        >
+          {actionPillLabel}
+        </button>
+      )}
+
+      {/* Crisp Flat Count Pill positioned inside exposed inner band (>= 20px from outer rim) */}
       {count > 0 && (
         <span
-          className={`pointer-events-none absolute -bottom-1.5 left-1/2 z-20 -translate-x-1/2 rounded-full border px-1.5 py-0 font-mono text-[8.5px] font-black leading-tight shadow-[0_2px_8px_rgba(0,0,0,0.9)] ${countPillBorder} ${
+          className={`pointer-events-none absolute bottom-5 left-1/2 z-20 -translate-x-1/2 rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-black leading-none shadow-[0_2px_8px_rgba(0,0,0,0.92)] ${countPillBorder} ${
             pulsing ? 'stack-count-bump' : ''
           }`}
         >
@@ -262,7 +306,7 @@ export function CardStackSlot({
         </span>
       )}
 
-      {/* Collapsed Void Zone Tap-to-Open Badge (shown when >= 1 card is exiled) */}
+      {/* Collapsed Void Zone Tap-to-Open Badge positioned inside inner band */}
       {voidCount > 0 && onOpenVoid && (
         <button
           type="button"
@@ -272,7 +316,7 @@ export function CardStackSlot({
             onOpenVoid();
           }}
           title="Open Void Zone (Exiled)"
-          className={`absolute -top-1.5 z-30 rounded-full border border-purple-300 bg-purple-950/95 px-1.5 py-0.5 font-mono text-[8px] font-black text-purple-100 shadow-[0_0_10px_rgba(168,85,247,0.65)] transition hover:bg-purple-900 ${
+          className={`absolute top-5 z-30 rounded-full border border-purple-300 bg-purple-950/95 px-1.5 py-0.5 font-mono text-[8.5px] font-black text-purple-100 shadow-[0_0_10px_rgba(168,85,247,0.65)] transition hover:bg-purple-900 ${
             voidBadgeSide === 'left' ? '-left-1' : '-right-1'
           } ${voidPulsing ? 'void-badge-pulse' : ''}`}
         >

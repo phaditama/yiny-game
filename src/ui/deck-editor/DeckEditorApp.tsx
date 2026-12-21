@@ -128,7 +128,7 @@ function MiniCardBox({
         background: frame.background,
         boxShadow: frame.boxShadow,
       }}
-      className={`relative flex h-[86px] flex-col justify-between overflow-hidden rounded-lg border-[1.5px] p-1 text-left transition [@media(max-height:480px)]:h-[72px] ${
+      className={`relative flex aspect-[59/86] w-full flex-col justify-between overflow-hidden rounded-lg border-[1.5px] p-1 text-left transition ${
         muted ? 'opacity-45' : 'hover:brightness-110 active:scale-[0.97]'
       }`}
     >
@@ -141,11 +141,6 @@ function MiniCardBox({
           style={{ borderColor: `${frame.innerAccent}88` }}
         />
       )}
-      <CardArtImage
-        imagePath={card.imagePath}
-        alt={card.name}
-        scrimClassName="bg-gradient-to-b from-slate-950/70 via-slate-950/20 to-slate-950/90"
-      />
       <button
         type="button"
         data-sfx="custom"
@@ -159,7 +154,7 @@ function MiniCardBox({
         onPointerCancel={endPress}
         className="relative z-10 flex h-full w-full flex-col justify-between text-left"
       >
-        <div className="flex items-center justify-between gap-0.5 pr-4">
+        <div className="flex shrink-0 items-center justify-between gap-0.5 pr-4">
           {elLabel && elTheme ? (
             <span
               className="flex h-3.5 w-3.5 items-center justify-center rounded-full border"
@@ -195,21 +190,29 @@ function MiniCardBox({
           {isUnitCard(card) && <LevelCrest level={card.level} compact />}
         </div>
 
-        <div className="line-clamp-2 text-[8.5px] font-bold leading-[1.1] text-slate-100 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+        {/* Exact 16:11 Framed Art Window */}
+        <div
+          className="relative my-0.5 aspect-[16/11] w-full shrink-0 overflow-hidden rounded-[3.5px] border bg-slate-950"
+          style={{ borderColor: `${frame.innerAccent}88` }}
+        >
+          <CardArtImage imagePath={card.imagePath} alt={card.name} />
+        </div>
+
+        <div className="line-clamp-2 flex-1 text-[8px] font-bold leading-[1.08] text-slate-100 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
           {card.name}
         </div>
 
-        <div className="flex items-center justify-between gap-0.5 rounded bg-slate-950/85 px-1 py-0.5 font-mono text-[8px] font-bold">
+        <div className="flex shrink-0 items-center justify-between gap-0.5 rounded bg-slate-950/85 px-1 py-0.5 font-mono text-[7.5px] font-bold">
           {isUnitCard(card) ? (
             <span className="truncate text-amber-200">
               {card.atk}/{card.def}
             </span>
           ) : (
-            <span className="truncate font-sans text-[7.5px] text-slate-300">
+            <span className="truncate font-sans text-[7px] text-slate-300">
               {card.subtype}
             </span>
           )}
-          <span className="shrink-0 rounded bg-amber-500/25 px-1 text-[8px] font-black text-amber-200">
+          <span className="shrink-0 rounded bg-amber-500/25 px-1 text-[7.5px] font-black text-amber-200">
             {badgeText}
           </span>
         </div>
@@ -488,7 +491,7 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
       className="relative flex h-full w-full flex-col overflow-hidden bg-gradient-to-b from-[#0b101d] via-[#090d17] to-[#05070e] text-slate-100"
     >
       {/* === COMPACT LANDSCAPE HEADER BAR === */}
-      <header className="shrink-0 border-b border-amber-500/25 bg-slate-950/95 px-3 py-2 [@media(max-height:480px)]:px-2 [@media(max-height:480px)]:py-1">
+      <header className="shrink-0 border-b border-amber-500/25 bg-slate-950/95 px-3 py-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -606,7 +609,7 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
               type="button"
               onClick={() => setHubOpen(true)}
               title="Open Multiverse Hub"
-              className="yiny-compact-hide inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg border border-amber-400/45 bg-slate-900 px-2 py-1 text-[9px] font-extrabold text-amber-200 hover:border-amber-300"
+              className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg border border-amber-400/45 bg-slate-900 px-2 py-1 text-[9px] font-extrabold text-amber-200 hover:border-amber-300"
             >
               <span
                 className="inline-block h-1.5 w-1.5 rounded-full"
@@ -621,7 +624,7 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
                 </span>
               )}
             </button>
-            <span className="yiny-compact-hide">
+            <span>
               <MuteToggleButton />
             </span>
           </div>
@@ -651,7 +654,7 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
           data-deck-pane="active"
           className="flex min-h-0 min-w-0 flex-col border-r border-amber-500/25 bg-slate-950/60"
         >
-          <div className="flex shrink-0 items-center justify-between gap-1.5 border-b border-slate-800/80 px-2.5 py-1.5 [@media(max-height:480px)]:py-1">
+          <div className="flex shrink-0 items-center justify-between gap-1.5 border-b border-slate-800/80 px-2.5 py-1.5">
             <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold">
               <span
                 className={
@@ -670,7 +673,7 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
               </span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="yiny-compact-hide text-[9px] text-slate-500">
+              <span className="text-[9px] text-slate-500">
                 Tap to remove
               </span>
               <button
@@ -730,7 +733,7 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
                 Tap cards in the Catalog on the right to build your Reserve Zone (20–30)
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-1.5 lg:grid-cols-4 2xl:grid-cols-5 [@media(max-height:480px)]:grid-cols-3">
+              <div className="grid grid-cols-3 gap-1.5 lg:grid-cols-4 2xl:grid-cols-5">
                 {reserveStacks.map(({ card, quantity }) => (
                   <MiniCardBox
                     key={card.id}
@@ -746,7 +749,7 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
           </div>
 
           {/* Dedicated Evolution Zone Strip */}
-          <div className="shrink-0 border-t border-amber-400/25 bg-slate-950/85 px-2 py-1.5 [@media(max-height:480px)]:py-1">
+          <div className="shrink-0 border-t border-amber-400/25 bg-slate-950/85 px-2 py-1.5">
             <div className="flex items-center gap-1.5">
               <div className="shrink-0 text-[8.5px] font-extrabold uppercase tracking-wider text-amber-200/90">
                 Evo
@@ -814,7 +817,7 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
           className="flex min-h-0 min-w-0 flex-col bg-slate-950/90"
         >
           {/* Search + Filter Pills + Sort Controls */}
-          <div className="shrink-0 space-y-1.5 border-b border-slate-800/80 px-2.5 py-1.5 [@media(max-height:480px)]:space-y-1 [@media(max-height:480px)]:py-1">
+          <div className="shrink-0 space-y-1.5 border-b border-slate-800/80 px-2.5 py-1.5">
             <div className="flex items-center gap-1.5">
               <input
                 type="search"
@@ -974,7 +977,7 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
                 No cards match your current filters.
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-1.5 pb-4 lg:grid-cols-4 2xl:grid-cols-5 [@media(max-height:480px)]:grid-cols-3">
+              <div className="grid grid-cols-3 gap-1.5 pb-4 lg:grid-cols-4 2xl:grid-cols-5">
                 {filteredLibrary.map((card) => {
                   const copies = getCardCopyCountById(workingDeck, card.id);
                   const addCheck = canAddCardToDeck(workingDeck, card.id);

@@ -76,7 +76,7 @@ export function DeckCardInspector({
           background: frame.background,
           boxShadow: `${frame.boxShadow}, 0 20px 50px rgba(0,0,0,0.9)`,
         }}
-        className="hand-scroll relative max-h-[88dvh] w-full max-w-[min(92vw,600px)] overflow-y-auto rounded-2xl border-2 p-4 [@media(max-height:480px)]:p-3"
+        className="hand-scroll relative max-h-[88dvh] w-full max-w-[min(92vw,600px)] overflow-y-auto rounded-2xl border-2 p-4"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react';
+import { toLocalPoint } from '../utils/stageCoords';
 
 export interface CombatArrowTarget {
   fromKey: string;
@@ -45,10 +46,10 @@ export function CombatArrowOverlay({
       }
       const fRect = fromEl.getBoundingClientRect();
       const tRect = toEl.getBoundingClientRect();
-      const x1 = fRect.left + fRect.width / 2 - cRect.left;
-      const y1 = fRect.top + fRect.height / 2 - cRect.top;
-      const x2 = tRect.left + tRect.width / 2 - cRect.left;
-      const y2 = tRect.top + tRect.height / 2 - cRect.top;
+      const p1 = toLocalPoint(fRect, container, cRect);
+      const p2 = toLocalPoint(tRect, container, cRect);
+      const { x: x1, y: y1 } = p1;
+      const { x: x2, y: y2 } = p2;
 
       // Subtle lateral curve so even vertical straight-line attacks have a dynamic arc
       const midX = (x1 + x2) / 2;

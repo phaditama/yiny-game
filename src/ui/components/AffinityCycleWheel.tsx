@@ -72,10 +72,10 @@ export function AffinityCycleWheel({
       const root = rootRef.current;
       if (!root) return;
       const r = root.getBoundingClientRect();
-      const vw = window.innerWidth || 844;
-      const vh = window.innerHeight || 390;
-      const tipW = compact ? 182 : 212;
-      const tipH = tooltipRef.current?.getBoundingClientRect().height ?? (compact ? 156 : 184);
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 720;
+      const tipW = 216;
+      const tipH = tooltipRef.current?.getBoundingClientRect().height ?? 186;
       const margin = 6;
       const gap = 6;
 
@@ -122,8 +122,8 @@ export function AffinityCycleWheel({
   }, [open, compact, tooltipAlign]);
 
   const affinities = activeUniverse.glossary.affinities;
-  const sizeCls = compact ? 'h-[44px] w-[44px]' : 'h-[58px] w-[58px]';
-  const nodeSizeCls = compact ? 'h-[14px] w-[14px]' : 'h-[19px] w-[19px]';
+  const sizeCls = compact ? 'h-[46px] w-[46px]' : 'h-[58px] w-[58px]';
+  const nodeSizeCls = compact ? 'h-[15px] w-[15px]' : 'h-[19px] w-[19px]';
   const iconSizeCls = compact ? 'h-2 w-2' : 'h-2.5 w-2.5';
 
   return (
@@ -246,7 +246,7 @@ export function AffinityCycleWheel({
                 position: 'fixed',
                 left: '6px',
                 top: '6px',
-                width: compact ? '182px' : '212px',
+                width: '216px',
               }
             }
             className={`pointer-events-none z-50 rounded-xl border border-amber-400/60 bg-[#080d1a]/96 text-left shadow-[0_12px_32px_rgba(0,0,0,0.92)] backdrop-blur-md ${

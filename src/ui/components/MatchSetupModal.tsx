@@ -91,7 +91,7 @@ function DeckPickerList({
       <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
         {label}
       </div>
-      <div className="hand-scroll mt-1 max-h-[144px] space-y-1.5 overflow-y-auto pr-0.5 [@media(max-height:480px)]:max-h-[100px]">
+      <div className="hand-scroll mt-1 max-h-[144px] space-y-1.5 overflow-y-auto pr-0.5">
         {/* Active Universe Starter Decks */}
         {universe.starterDecks.map((deck) => {
           const key = `STARTER:${deck.id}`;
@@ -256,7 +256,7 @@ export function MatchSetupModal({
       data-match-setup-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm"
     >
-      <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,700px)] overflow-y-auto rounded-2xl border border-amber-400/50 bg-gradient-to-b from-slate-900 via-slate-950 to-black p-4 shadow-[0_0_50px_rgba(245,158,11,0.25)] [@media(max-height:480px)]:p-3">
+      <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,700px)] overflow-y-auto rounded-2xl border border-amber-400/50 bg-gradient-to-b from-slate-900 via-slate-950 to-black p-4 shadow-[0_0_50px_rgba(245,158,11,0.25)]">
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-1.5">
@@ -295,7 +295,7 @@ export function MatchSetupModal({
         </div>
 
         {/* Mode & Turn Order Row (Side-by-side in landscape) */}
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 [@media(max-height:480px)]:mt-2 [@media(max-height:480px)]:gap-2">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Game Mode
@@ -304,7 +304,7 @@ export function MatchSetupModal({
               <button
                 type="button"
                 onClick={() => setMode('VS_AI')}
-                className={`rounded-xl border p-2 text-left transition [@media(max-height:480px)]:p-1.5 ${
+                className={`rounded-xl border p-2 text-left transition ${
                   mode === 'VS_AI'
                     ? 'border-amber-400 bg-amber-950/50 text-white shadow-[0_0_14px_rgba(251,191,36,0.2)]'
                     : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700'
@@ -318,7 +318,7 @@ export function MatchSetupModal({
               <button
                 type="button"
                 onClick={() => setMode('HOTSEAT')}
-                className={`rounded-xl border p-2 text-left transition [@media(max-height:480px)]:p-1.5 ${
+                className={`rounded-xl border p-2 text-left transition ${
                   mode === 'HOTSEAT'
                     ? 'border-cyan-400 bg-cyan-950/50 text-white shadow-[0_0_14px_rgba(34,211,238,0.2)]'
                     : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700'
@@ -350,7 +350,7 @@ export function MatchSetupModal({
                     key={opt.id}
                     type="button"
                     onClick={() => setTurnOrder(opt.id)}
-                    className={`rounded-lg border px-2 py-1.5 text-center transition [@media(max-height:480px)]:py-1 ${
+                    className={`rounded-lg border px-2 py-1.5 text-center transition ${
                       turnOrder === opt.id
                         ? 'border-amber-400 bg-amber-950/60 text-amber-100'
                         : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700'
@@ -370,7 +370,7 @@ export function MatchSetupModal({
         </div>
 
         {/* Deck Pickers for Both Sides (2-Column Landscape Grid) */}
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 [@media(max-height:480px)]:mt-2 [@media(max-height:480px)]:gap-2">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <DeckPickerList
             label={mode === 'VS_AI' ? 'Your Deck' : 'Player 1 Deck'}
             selected={player1Deck}
@@ -388,7 +388,7 @@ export function MatchSetupModal({
         </div>
 
         {/* Start / Resume Buttons */}
-        <div className="mt-3.5 flex flex-wrap items-center justify-end gap-2 [@media(max-height:480px)]:mt-2.5">
+        <div className="mt-3.5 flex flex-wrap items-center justify-end gap-2">
           {canResume && onClose && (
             <button
               type="button"

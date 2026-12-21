@@ -83,7 +83,7 @@ export function ImportExportModal({
       data-import-export-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
     >
-      <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,600px)] overflow-y-auto rounded-2xl border border-amber-400/50 bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3">
+      <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,600px)] overflow-y-auto rounded-2xl border border-amber-400/50 bg-slate-950 p-4 shadow-2xl">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-extrabold text-amber-200">
             Deck JSON Import / Export
@@ -134,7 +134,7 @@ export function ImportExportModal({
               readOnly
               value={exportedJson}
               rows={8}
-              className="h-36 w-full rounded-lg border border-slate-800 bg-slate-900/90 p-2 font-mono text-[10px] text-slate-200 focus:outline-none [@media(max-height:480px)]:h-24"
+              className="h-36 w-full rounded-lg border border-slate-800 bg-slate-900/90 p-2 font-mono text-[10px] text-slate-200 focus:outline-none"
             />
             <div className="mt-2.5 grid grid-cols-2 gap-2">
               <button
@@ -163,7 +163,7 @@ export function ImportExportModal({
               }}
               placeholder='Paste exported YINY deck JSON here ({"format": "yiny-deck", ...})'
               rows={7}
-              className="h-32 w-full rounded-lg border border-slate-800 bg-slate-900/90 p-2 font-mono text-[10px] text-slate-100 placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none [@media(max-height:480px)]:h-24"
+              className="h-32 w-full rounded-lg border border-slate-800 bg-slate-900/90 p-2 font-mono text-[10px] text-slate-100 placeholder:text-slate-600 focus:border-cyan-400 focus:outline-none"
             />
             {importError && (
               <p className="mt-1.5 rounded-md border border-rose-500/50 bg-rose-950/60 px-2.5 py-1.5 text-[11px] font-bold text-rose-200">

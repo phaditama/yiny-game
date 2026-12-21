@@ -39,10 +39,11 @@ import {
   type ActiveCardFlight,
   type CardFlightSpec,
 } from './components/CardFlightLayer';
-import { LevelCrest } from './components/CardIcons';
+import { CompassSigil, LevelCrest } from './components/CardIcons';
 import {
   CardInspectorDrawer,
   buildContextualCardActions,
+  type InspectorAction,
 } from './components/CardInspectorDrawer';
 import { CardStackSlot } from './components/CardStackSlot';
 import { CardTile, type CardFlipMode } from './components/CardTile';
@@ -101,6 +102,7 @@ import {
   getActiveUnitEffectTargets,
   getEmptyDeploymentSlots,
   getEmptyStrategySlots,
+  getLegalEvolutionOptions,
   getOccupiedDeploymentSlots,
   opponentId,
 } from './helpers';
@@ -254,10 +256,13 @@ export function BattleApp() {
   const [hoveredCard, setHoveredCard] = useState<InspectedLocation | null>(null);
   const [inspected, setInspected] = useState<InspectedLocation | null>(null);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
-  const [isCompactHeight, setIsCompactHeight] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerHeight <= 480 : false,
-  );
-  const [matWidth, setMatWidth] = useState<number | null>(null);
+  const [stageScale, setStageScale] = useState<number>(() => {
+    if (typeof window === 'undefined') return 1;
+    return Math.max(
+      0.25,
+      Math.min((window.innerWidth || 1280) / 1280, (window.innerHeight || 720) / 720),
+    );
+  });
   const [targeting, setTargeting] = useState<TargetingMode>(null);
   const [pendingAttack, setPendingAttack] =
     useState<PendingAttackConfirmation | null>(null);
@@ -331,59 +336,37 @@ export function BattleApp() {
     generation: 0,
   });
 
+  const outerStageRef = useRef<HTMLDivElement | null>(null);
   const shellRef = useRef<HTMLDivElement | null>(null);
-  const boardStageRef = useRef<HTMLDivElement | null>(null);
   const boardRef = useRef<HTMLDivElement | null>(null);
   const actionLogScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => subscribeBattleSpeed(setBattleSpeedState), []);
 
-  // Height-driven Nexus Mat sizing so all 4 equal aspect-[4/5] rows + Midline PhaseBar fit strictly with 0px overflow
+  // Blueprint v4: Locked 1280×720 logical stage scaled proportionally inside 100vw × 100dvh
   useEffect(() => {
-    const computeLayout = () => {
-      const vh = window.innerHeight || 720;
-      const compact = vh <= 480;
-      setIsCompactHeight((prev) => (prev === compact ? prev : compact));
-
-      const stage = boardStageRef.current;
-      if (!stage) return;
-      const rect = stage.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-
-      const stagePadY = compact ? 4 : 8;
-      const availH = Math.max(160, rect.height - stagePadY);
-      const availW = Math.max(200, rect.width - 8);
-
-      // Vertical overhead inside .playmat-surface: border + pad + 2 row gaps + midline PhaseBar + margins
-      const overheadH = compact ? 54 : 78;
-      const colGaps = compact ? 16 : 24;
-      const matPadX = compact ? 10 : 14;
-      const wheelFlank = compact ? 52 : 68;
-
-      // Softly cap max slot height (168px -> 134x167.5px at 1080p) so board & hand stay well-proportioned
-      const slotH = Math.max(38, Math.min(168, Math.floor((availH - overheadH) / 4)));
-      const slotW = Math.floor(slotH * 0.8);
-      const idealMatW = slotW * 5 + colGaps + matPadX;
-
-      // Reserve balanced flank space so centered mat leaves room on the left for AffinityCycleWheel
-      const maxMatW = Math.max(180, availW - wheelFlank * 2);
-      const finalW = Math.max(180, Math.min(maxMatW, idealMatW));
-      setMatWidth((prev) => (prev === finalW ? prev : finalW));
+    const computeScale = () => {
+      const container = outerStageRef.current;
+      const rect = container?.getBoundingClientRect();
+      const vw = rect && rect.width > 0 ? rect.width : window.innerWidth || 1280;
+      const vh = rect && rect.height > 0 ? rect.height : window.innerHeight || 720;
+      const next = Math.max(0.25, Math.min(vw / 1280, vh / 720));
+      setStageScale((prev) => (Math.abs(prev - next) < 0.0005 ? prev : next));
     };
 
-    computeLayout();
-    const rafId = requestAnimationFrame(computeLayout);
-    window.addEventListener('resize', computeLayout);
-    window.addEventListener('orientationchange', computeLayout);
+    computeScale();
+    const rafId = requestAnimationFrame(computeScale);
+    window.addEventListener('resize', computeScale);
+    window.addEventListener('orientationchange', computeScale);
     let observer: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined' && boardStageRef.current) {
-      observer = new ResizeObserver(() => computeLayout());
-      observer.observe(boardStageRef.current);
+    if (typeof ResizeObserver !== 'undefined' && outerStageRef.current) {
+      observer = new ResizeObserver(() => computeScale());
+      observer.observe(outerStageRef.current);
     }
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', computeLayout);
-      window.removeEventListener('orientationchange', computeLayout);
+      window.removeEventListener('resize', computeScale);
+      window.removeEventListener('orientationchange', computeScale);
       observer?.disconnect();
     };
   }, [screen]);
@@ -481,6 +464,11 @@ export function BattleApp() {
           setTargeting(null);
           return;
         }
+        if (inspected) {
+          e.preventDefault();
+          clearSelection();
+          return;
+        }
         return;
       }
 
@@ -539,6 +527,7 @@ export function BattleApp() {
     drawerOpen,
     pendingAttack,
     targeting,
+    inspected,
     blindDiscardReveal,
     isAiControlling,
     playbackQueueBusy,
@@ -923,7 +912,7 @@ export function BattleApp() {
             },
             280,
           );
-          if (beat.boardDamageText) {
+          if (beat.boardDamageText && !beat.targetKey.startsWith('commander-hp-')) {
             spawnBoardDamagePill(beat.targetKey, beat.boardDamageText);
           }
         }
@@ -1891,7 +1880,7 @@ export function BattleApp() {
     (inspected ? 1000 : 0) +
     (targeting ? 2000 : 0) +
     (activeFieldCardId ? 3000 : 0) +
-    (matWidth ?? 0);
+    Math.round(stageScale * 1000);
 
   const validUniverseCustomDecks = useMemo(
     () =>
@@ -1930,7 +1919,7 @@ export function BattleApp() {
       selected: DeckSelectionRef,
       onPick: (ref: DeckSelectionRef) => void,
     ) => (
-      <div className="flex min-h-0 flex-col rounded-2xl border border-slate-800/90 bg-slate-950/75 p-3 [@media(max-height:480px)]:p-2">
+      <div className="flex min-h-0 flex-col rounded-2xl border border-slate-800/90 bg-slate-950/75 p-3">
         <div className="text-[9.5px] font-black uppercase tracking-[0.16em] text-amber-300/90">
           {label}
         </div>
@@ -1954,17 +1943,17 @@ export function BattleApp() {
                       }
                     : undefined
                 }
-                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition [@media(max-height:480px)]:py-1.5 ${
+                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition ${
                   isPicked
                     ? 'shadow-[0_0_14px_rgba(0,0,0,0.65)]'
                     : 'border-slate-800 bg-slate-900/65 hover:border-slate-600'
                 }`}
               >
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-extrabold text-white [@media(max-height:480px)]:text-[11px]">
+                  <div className="truncate text-xs font-extrabold text-white">
                     {deck.name}
                   </div>
-                  <div className="mt-0.5 truncate text-[9.5px] text-slate-400 [@media(max-height:480px)]:text-[8.5px]">
+                  <div className="mt-0.5 truncate text-[9.5px] text-slate-400">
                     {deck.affinityIndices
                       .map((idx) => activeUniverse.getAffinityLabel(idx))
                       .join(' • ')}{' '}
@@ -1987,7 +1976,7 @@ export function BattleApp() {
                 key={deck.id}
                 type="button"
                 onClick={() => onPick({ kind: 'CUSTOM', id: deck.id })}
-                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition [@media(max-height:480px)]:py-1.5 ${
+                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition ${
                   isPicked
                     ? 'border-violet-400 bg-violet-950/60'
                     : 'border-slate-800 bg-slate-900/65 hover:border-slate-600'
@@ -2073,15 +2062,15 @@ export function BattleApp() {
             </div>
           ) : (
             /* PLAY / BATTLE LAUNCH CONSOLE */
-            <div className="hand-scroll flex h-full w-full flex-col justify-between overflow-y-auto p-4 [@media(max-height:480px)]:p-2.5">
-              <div className="mx-auto flex h-full w-full max-w-5xl flex-col gap-3 [@media(max-height:480px)]:gap-2">
+            <div className="hand-scroll flex h-full w-full flex-col justify-between overflow-y-auto p-4">
+              <div className="mx-auto flex h-full w-full max-w-5xl flex-col gap-3">
                 {/* Header Row */}
-                <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-amber-500/20 pb-2 [@media(max-height:480px)]:pb-1.5">
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-amber-500/20 pb-2">
                   <div>
                     <p className="text-[9px] font-black uppercase tracking-[0.22em] text-amber-300/90">
                       Nexus War Table • {activeUniverse.manifest.title}
                     </p>
-                    <h1 className="text-xl font-black tracking-tight text-white [@media(max-height:480px)]:text-sm">
+                    <h1 className="text-xl font-black tracking-tight text-white">
                       Prepare Your Duel
                     </h1>
                   </div>
@@ -2147,7 +2136,7 @@ export function BattleApp() {
                 </div>
 
                 {/* 2-Column Deck Selection Grid */}
-                <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 [@media(max-height:480px)]:gap-2">
+                <div className="grid min-h-0 flex-1 grid-cols-2 gap-3">
                   {renderDeckChoices(
                     resolvedHubConfig.mode === 'VS_AI'
                       ? 'Your Deck'
@@ -2167,12 +2156,12 @@ export function BattleApp() {
                 </div>
 
                 {/* Launch Footer */}
-                <div className="flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-amber-500/25 bg-slate-950/85 px-3.5 py-2.5 [@media(max-height:480px)]:py-1.5">
+                <div className="flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-amber-500/25 bg-slate-950/85 px-3.5 py-2.5">
                   <div className="flex items-center gap-2.5 text-[10px] text-slate-300">
                     <AffinityCycleWheel compact tooltipAlign="left" />
-                    <div className="yiny-compact-hide">
+                    <div>
                       <div className="font-extrabold text-slate-100">
-                        4,000 HP • 5×2 Equal-Zone Neutral Nexus Mat
+                        4,000 HP • 5×2 Hybrid Neutral Nexus Mat
                       </div>
                       <div className="text-[9.5px] text-slate-400">
                         1 Shared Standard Deployment / Turn • 6-Step Combat • LIFO Trap Clash
@@ -2184,7 +2173,7 @@ export function BattleApp() {
                       <button
                         type="button"
                         onClick={() => setScreen('BATTLE')}
-                        className="rounded-xl border border-emerald-400/65 bg-emerald-950/70 px-3.5 py-2 text-xs font-black uppercase tracking-wider text-emerald-100 hover:bg-emerald-900/80 [@media(max-height:480px)]:py-1.5 [@media(max-height:480px)]:text-[10px]"
+                        className="rounded-xl border border-emerald-400/65 bg-emerald-950/70 px-3.5 py-2 text-xs font-black uppercase tracking-wider text-emerald-100 hover:bg-emerald-900/80"
                       >
                         Resume Duel
                       </button>
@@ -2193,7 +2182,7 @@ export function BattleApp() {
                       type="button"
                       data-begin-duel="true"
                       onClick={() => handleStartConfiguredMatch(resolvedHubConfig)}
-                      className="rounded-xl border-2 border-amber-300/85 bg-gradient-to-r from-amber-600 via-orange-600 to-amber-600 px-5 py-2 text-xs font-black uppercase tracking-[0.14em] text-white shadow-[0_0_24px_rgba(245,158,11,0.42)] transition hover:from-amber-500 hover:to-orange-500 active:scale-95 [@media(max-height:480px)]:px-4 [@media(max-height:480px)]:py-1.5 [@media(max-height:480px)]:text-[10.5px]"
+                      className="rounded-xl border-2 border-amber-300/85 bg-gradient-to-r from-amber-600 via-orange-600 to-amber-600 px-5 py-2 text-xs font-black uppercase tracking-[0.14em] text-white shadow-[0_0_24px_rgba(245,158,11,0.42)] transition hover:from-amber-500 hover:to-orange-500 active:scale-95"
                     >
                       Begin Duel ⚔
                     </button>
@@ -2215,1071 +2204,1442 @@ export function BattleApp() {
   }
 
   // =========================================================================
-  // IN-BATTLE 3-COLUMN LANDSCAPE TABLE (18% Left | 56% Center | 26% Right)
+  // IN-BATTLE BLUEPRINT V4 — LOCKED 1280×720 STAGE (98 | 256 | 670 | 256 RTL)
   // =========================================================================
   const recentLogEvents = state.log.slice(-40);
+  const activeFieldCard = activeFieldCardId
+    ? activeUniverse.getCardById(activeFieldCardId) ?? null
+    : null;
+  const totalVoidCount =
+    bottomPlayer.voidZone.length + topPlayer.voidZone.length;
+  const turnOwnerLabel =
+    state.winner !== null
+      ? 'DUEL END'
+      : isVsAi
+        ? state.activePlayer === aiPlayerId
+          ? 'AI TURN'
+          : state.pendingPrompt?.type === 'CLASH_RESPONSE'
+            ? 'CLASH!'
+            : 'YOUR TURN'
+        : state.activePlayer === 0
+          ? 'P1 TURN'
+          : 'P2 TURN';
+
+  // Blueprint v4: 6px gaps up to 6 cards (630px <= 670px); dynamic negative overlap for 7+ cards (<= 654px, 8px side pads)
+  const computeHandGapPx = (count: number): number => {
+    if (count <= 6) return 6;
+    const step = Math.floor((654 - 100) / (count - 1));
+    return step - 100;
+  };
+  const oppHandGapPx = computeHandGapPx(topPlayer.hand.length);
+  const playerHandGapPx = computeHandGapPx(bottomPlayer.hand.length);
+
+  // Player RSV Click-to-Draw & EVO Quick-Evolve readiness
+  const canPlayerActBase =
+    !isAiControlling &&
+    !playbackQueueBusy &&
+    state.winner === null &&
+    state.pendingPrompt === null &&
+    state.clash === null &&
+    state.activePlayer === bottomPlayerId;
+
+  const canClickDrawReserve = canPlayerActBase && state.phase === 'DRAW';
+
+  const readyEvolveSpellInstanceId: string | null = (() => {
+    if (!canPlayerActBase || state.phase !== 'ACTION') return null;
+    if (bottomPlayer.evolutionZone.length === 0) return null;
+    const legalEvos = getLegalEvolutionOptions(state, bottomPlayerId);
+    if (!legalEvos.some((o) => o.canEvolve)) return null;
+    for (const inst of bottomPlayer.hand) {
+      const card = activeUniverse.getCardById(inst.cardId);
+      if (card && card.category === 'Spell Card') {
+        const spec = getSpellTargetSpec(state, bottomPlayerId, card);
+        if (spec.kind === 'EVOLVE') {
+          return inst.instanceId;
+        }
+      }
+    }
+    return null;
+  })();
+
+  const actionIconForId = (id: string, pillLabel: string): string => {
+    if (id === 'attack') return '⚔';
+    if (id === 'deploy') return '⚔';
+    if (id === 'conceal') return '◈';
+    if (id === 'promote') return '★';
+    if (id === 'set-trap') return '❖';
+    if (id === 'switch-stance') return pillLabel.includes('FLIP') ? '✦' : '↻';
+    if (id === 'activate-spell' && pillLabel.toUpperCase().includes('EVOLV')) return '♛';
+    if (id === 'unit-active' || id === 'activate-spell' || id === 'activate-field') return '✦';
+    return '▸';
+  };
+
+  const renderOnMatActionPills = (
+    actions: InspectorAction[],
+    positionClass: string,
+  ) => {
+    if (actions.length === 0) return null;
+    const allDisabledWithReason = actions.every(
+      (a) => a.disabled && a.disabledReason,
+    );
+    return (
+      <div
+        data-floating-actions="true"
+        data-on-mat-pills="true"
+        onClick={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        className={`pointer-events-auto absolute z-40 flex flex-col items-center gap-1 rounded-xl border border-amber-400/60 bg-[#050811]/95 p-1 shadow-[0_10px_26px_rgba(0,0,0,0.95)] backdrop-blur-md ${positionClass}`}
+      >
+        <div className="flex items-center gap-1 whitespace-nowrap">
+          {actions.map((act) => {
+            const pillStyle =
+              act.variant === 'primary'
+                ? 'border-cyan-300 bg-gradient-to-r from-cyan-600 to-sky-600 text-white hover:from-cyan-500 hover:to-sky-500'
+                : act.variant === 'gold'
+                  ? 'border-amber-300 bg-gradient-to-r from-amber-600 to-orange-600 text-white hover:from-amber-500 hover:to-orange-500'
+                  : act.variant === 'danger'
+                    ? 'border-rose-300 bg-gradient-to-r from-rose-600 to-red-600 text-white hover:from-rose-500 hover:to-red-500'
+                    : 'border-slate-400/75 bg-gradient-to-r from-slate-800 to-slate-700 text-slate-100 hover:from-slate-700 hover:to-slate-600';
+            return (
+              <button
+                key={act.id}
+                type="button"
+                disabled={act.disabled}
+                title={act.disabledReason ?? act.sublabel}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  act.onTrigger();
+                }}
+                className={`inline-flex h-[26px] items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2 text-[8.5px] font-black uppercase tracking-wider shadow transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 ${pillStyle}`}
+              >
+                <span aria-hidden="true" className="text-[9px] leading-none">
+                  {actionIconForId(act.id, act.pillLabel)}
+                </span>
+                <span>{act.pillLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+        {allDisabledWithReason && (
+          <div className="max-w-[200px] truncate px-1 text-center text-[7.5px] font-bold text-amber-200/95">
+            {actions[0].disabledReason}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div
-      ref={shellRef}
-      data-battle-table="landscape"
-      className={`yiny-battle-grid relative h-full w-full overflow-hidden bg-[#04070f] text-slate-100 transition-colors duration-500 ${
-        lethalShaking ? 'vfx-lethal-shake' : ''
-      }`}
+      ref={outerStageRef}
+      data-battle-viewport="true"
+      className="relative flex h-full w-full items-center justify-center overflow-clip bg-[#03050c] text-slate-100"
+      style={{
+        background: activeFieldTint
+          ? `radial-gradient(ellipse at center, ${activeFieldTint} 0%, #070b15 58%, #02040a 100%)`
+          : 'radial-gradient(ellipse at center, color-mix(in srgb, var(--yiny-mat-bg) 48%, #070b15) 0%, #050812 64%, #020409 100%)',
+      }}
     >
-      {/* === CROSS-COLUMN OVERLAYS (Mounted on shellRef so arrows/flights reach Left Column HUD & Hand Anchors) === */}
-      <CombatArrowOverlay
-        containerRef={shellRef}
-        arrow={activeCombatArrow}
-      />
-      <VfxOverlay
-        containerRef={shellRef}
-        items={vfxItems}
-        damagePills={boardDamagePills}
-      />
-      <CardFlightLayer containerRef={shellRef} flights={activeFlights} />
-
-      {/* =====================================================================
-          LEFT COLUMN (18%): ☰ Utility Strip + Opponent HUD + Action Log + Player HUD
-         ===================================================================== */}
-      <aside
-        data-battle-col="left"
-        className={`relative z-20 flex h-full min-h-0 flex-col justify-between gap-1.5 border-r border-amber-500/20 bg-gradient-to-b from-[#0b1020] via-[#070b15] to-[#050810] ${
-          isCompactHeight ? 'p-1.5' : 'p-2'
-        }`}
-      >
-        {/* Top Row: Compact ☰ Pause/Settings Trigger + Command Status / Hotseat Toggle */}
-        <div className="relative flex shrink-0 items-center justify-between gap-1">
-          <button
-            type="button"
-            data-pause-menu-trigger="true"
-            onClick={() => setPauseMenuOpen((v) => !v)}
-            aria-label="Open Battle Menu"
-            aria-expanded={pauseMenuOpen}
-            className={`flex shrink-0 items-center justify-center gap-1 rounded-lg border border-amber-500/40 bg-slate-900/95 font-black text-amber-200 shadow hover:border-amber-300 hover:bg-slate-800 ${
-              isCompactHeight
-                ? 'min-h-[28px] min-w-[28px] px-1.5 py-0.5 text-[11px]'
-                : 'min-h-[30px] px-2 py-1 text-xs'
-            }`}
-          >
-            <span>☰</span>
-            {!isCompactHeight && (
-              <span className="text-[9px] tracking-[0.16em]">YINY</span>
-            )}
-          </button>
-
-          {isVsAi ? (
-            <div
-              className={`min-w-0 truncate rounded-full border px-2 py-0.5 text-[8.5px] font-extrabold ${
-                isAiControlling
-                  ? 'animate-pulse border-amber-400/60 bg-amber-950/70 text-amber-200'
-                  : 'border-emerald-500/50 bg-emerald-950/50 text-emerald-200'
-              }`}
-            >
-              {state.winner !== null
-                ? 'Duel End'
-                : isAiControlling
-                  ? 'AI Turn…'
-                  : state.pendingPrompt?.type === 'CLASH_RESPONSE'
-                    ? '⚡ Clash!'
-                    : 'Your Turn'}
-            </div>
-          ) : (
-            <div className="flex items-center gap-0.5 rounded-lg border border-slate-800 bg-slate-900/90 p-0.5">
-              {([0, 1] as const).map((pId) => {
-                const isViewing = viewingPlayer === pId;
-                const isTurn = state.activePlayer === pId;
-                return (
-                  <button
-                    key={pId}
-                    type="button"
-                    onClick={() => {
-                      setViewingPlayer(pId);
-                      clearSelection();
-                    }}
-                    className={`flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[8.5px] font-extrabold transition ${
-                      isViewing
-                        ? pId === 0
-                          ? 'bg-cyan-600/80 text-white'
-                          : 'bg-orange-600/80 text-white'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {isTurn && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
-                    )}
-                    <span>{pId === 0 ? 'P1' : 'P2'}</span>
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => setAutoFollowActive((v) => !v)}
-                title="Toggle Auto-Swap view"
-                className={`rounded px-1 py-0.5 text-[7.5px] font-bold uppercase ${
-                  autoFollowActive
-                    ? 'bg-emerald-950/80 text-emerald-300'
-                    : 'text-slate-500'
-                }`}
-              >
-                A
-              </button>
-            </div>
-          )}
-
-          {/* Pause / Settings Popover */}
-          {pauseMenuOpen && (
-            <div
-              data-pause-menu="true"
-              className="absolute left-0 top-full z-50 mt-1.5 w-52 rounded-xl border border-amber-400/55 bg-[#090e1c]/98 p-2 shadow-[0_14px_36px_rgba(0,0,0,0.95)] backdrop-blur-md"
-            >
-              <div className="mb-1.5 flex items-center justify-between border-b border-slate-800 pb-1.5">
-                <span className="text-[9px] font-black uppercase tracking-[0.16em] text-amber-300">
-                  Duel Menu
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPauseMenuOpen(false)}
-                  className="rounded px-1 text-[10px] font-bold text-slate-400 hover:text-white"
-                >
-                  ✕
-                </button>
-              </div>
-              <div className="mb-2 flex items-center justify-between gap-1.5 rounded-lg border border-slate-800 bg-slate-950/80 px-2 py-1">
-                <span className="text-[9px] font-bold text-slate-400">
-                  Speed &amp; Audio
-                </span>
-                <div className="flex items-center gap-1">
-                  <SpeedToggleButton />
-                  <MuteToggleButton />
-                </div>
-              </div>
-              <div className="flex flex-col gap-1 text-left text-[10.5px] font-bold">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPauseMenuOpen(false);
-                    setScreen('HUB');
-                    setActiveHubNav('PLAY');
-                  }}
-                  className="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-left text-slate-100 hover:border-amber-400/50"
-                >
-                  ⌂ Return to Hub
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPauseMenuOpen(false);
-                    setCodexModalOpen(true);
-                  }}
-                  className="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-left text-slate-100 hover:border-amber-400/50"
-                >
-                  📖 Codex / Rules
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPauseMenuOpen(false);
-                    setSetupOpen(true);
-                  }}
-                  className="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-left text-slate-100 hover:border-amber-400/50"
-                >
-                  ⚙ Match Setup / New Match
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPauseMenuOpen(false);
-                    setHubOpen(true);
-                  }}
-                  className="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-left text-slate-100 hover:border-amber-400/50"
-                >
-                  ✦ Multiverse Hub
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPauseMenuOpen(false);
-                    setHasStartedMatch(false);
-                    setScreen('HUB');
-                    setActiveHubNav('PLAY');
-                  }}
-                  className="rounded-lg border border-rose-500/45 bg-rose-950/55 px-2.5 py-1.5 text-left text-rose-200 hover:bg-rose-900/70"
-                >
-                  ✕ Concede &amp; Exit
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Opponent Player HUD (Rail Layout) */}
-        <CommanderHud
-          playerId={topPlayerId}
-          name={topPlayer.name}
-          playerTitle={activeUniverse.glossary.playerTitle}
-          primaryAffinity={topPrimaryAffinity}
-          hp={visualHpOverrides?.[topPlayerId] ?? topPlayer.hp}
-          handCount={topPlayer.hand.length}
-          isActive={state.activePlayer === topPlayerId}
-          position="top"
-          layout="rail"
-          compact={isCompactHeight}
-          damagePopups={damagePopups[topPlayerId]}
-          isHitShaking={hitShakeKey === `commander-hp-${topPlayerId}`}
-        />
-
-        {/* Compact Scrollable Live Action / Effect Log */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-800/90 bg-[#050811]/90">
-          <button
-            type="button"
-            onClick={() => setLogOpen(true)}
-            title="Expand full Battle Log"
-            className="flex shrink-0 items-center justify-between border-b border-slate-800/80 px-2 py-1 text-left hover:bg-slate-900/80"
-          >
-            <span className="text-[8px] font-black uppercase tracking-[0.14em] text-amber-300/90">
-              Action Log
-            </span>
-            <span className="font-mono text-[7.5px] font-bold text-slate-400">
-              {state.log.length} ↗
-            </span>
-          </button>
-          <div
-            ref={actionLogScrollRef}
-            data-action-log="true"
-            className="hand-scroll min-h-0 flex-1 space-y-1 overflow-y-auto px-1.5 py-1 text-[8.5px] leading-snug"
-          >
-            {recentLogEvents.length === 0 ? (
-              <div className="py-2 text-center text-[8px] text-slate-600">
-                Duel events appear here
-              </div>
-            ) : (
-              recentLogEvents.map((ev, idx) => (
-                <div
-                  key={idx}
-                  className="rounded border border-slate-800/70 bg-slate-900/55 px-1.5 py-0.5 text-slate-200"
-                >
-                  <span className="mr-1 font-mono text-[7px] font-bold text-amber-400/85">
-                    T{ev.turn}
-                  </span>
-                  <span>{ev.message}</span>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Player HUD (Rail Layout) */}
-        <CommanderHud
-          playerId={bottomPlayerId}
-          name={bottomPlayer.name}
-          playerTitle={activeUniverse.glossary.playerTitle}
-          primaryAffinity={bottomPrimaryAffinity}
-          hp={visualHpOverrides?.[bottomPlayerId] ?? bottomPlayer.hp}
-          handCount={bottomPlayer.hand.length}
-          isActive={state.activePlayer === bottomPlayerId}
-          position="bottom"
-          layout="rail"
-          compact={isCompactHeight}
-          damagePopups={damagePopups[bottomPlayerId]}
-          isHitShaking={hitShakeKey === `commander-hp-${bottomPlayerId}`}
-          showSwapToActive={!isVsAi && viewingPlayer !== controllingPlayer}
-          onSwapToActive={() => setViewingPlayer(controllingPlayer)}
-        />
-      </aside>
-
-      {/* =====================================================================
-          CENTER COLUMN (56%): Height-Driven Flat 5×2 Nexus Mat + Bottom Hand Dock
-         ===================================================================== */}
-      <main
-        data-battle-col="center"
-        onContextMenu={(e) => {
-          e.preventDefault();
-          if (pendingAttack) {
-            setPendingAttack(null);
-          } else if (targeting) {
-            setTargeting(null);
-          }
-        }}
-        className="relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden"
+      {/* Locked 1280×720 Logical Battle Stage (overflow-hidden applied strictly here, never on inner mat/slots) */}
+      <div
+        data-battle-stage="1280x720"
+        data-stage-scale={stageScale.toFixed(4)}
         style={{
-          background: activeFieldTint
-            ? `radial-gradient(ellipse at center, ${activeFieldTint} 0%, rgba(7, 10, 18, 0.94) 68%, rgba(4, 6, 12, 0.99) 100%)`
-            : 'radial-gradient(ellipse at center, color-mix(in srgb, var(--yiny-mat-bg) 72%, rgba(10, 14, 26, 0.9)) 0%, rgba(7, 10, 18, 0.95) 68%, rgba(4, 6, 12, 0.99) 100%)',
+          transform: `scale(${stageScale})`,
         }}
+        className="yiny-stage-1280 relative shrink-0 overflow-clip shadow-[0_0_80px_rgba(0,0,0,0.92)]"
       >
-        {/* Non-blocking Combat & Effect Banners scoped cleanly inside Center Column */}
-        {errorToast && (
-          <div className="pointer-events-none absolute inset-x-4 top-2 z-40 mx-auto max-w-md rounded-lg border border-rose-400/70 bg-rose-950/95 px-3 py-1.5 text-center text-[10.5px] font-bold text-rose-100 shadow-lg">
-            ⚠ {errorToast}
-          </div>
-        )}
-        {!errorToast && effectSpotlight && (
-          <EffectSpotlightBanner
-            spotlight={effectSpotlight}
-            onSkip={skipCurrentSpotlightBeat}
-          />
-        )}
-        {!errorToast && !effectSpotlight && aiToast && (
-          <div className="pointer-events-none absolute inset-x-6 top-2 z-30 mx-auto max-w-sm rounded-full border border-orange-400/55 bg-slate-950/92 px-3 py-1 text-center text-[9.5px] font-extrabold tracking-wide text-orange-200 shadow-lg backdrop-blur">
-            {aiToast}
-          </div>
-        )}
-        {!errorToast && !effectSpotlight && !aiToast && swapBanner && (
-          <div className="pointer-events-none absolute inset-x-6 top-2 z-30 mx-auto max-w-sm rounded-full border border-amber-400/50 bg-amber-950/90 px-3 py-1 text-center text-[9.5px] font-extrabold tracking-wide text-amber-200 shadow-lg">
-            ⇄ {swapBanner}
-          </div>
-        )}
-
-        {/* Phase / Turn Kinetic Midline Slice Banner (~650ms) */}
-        {phaseSliceBanner && (
-          <div
-            key={phaseSliceBanner.id}
-            className="phase-slice-anim pointer-events-none absolute inset-x-0 top-[40%] z-40 flex flex-col items-center justify-center py-2 text-center backdrop-blur-[2px]"
-          >
-            <div
-              className={`w-full border-y-2 py-1.5 shadow-[0_0_32px_rgba(0,0,0,0.9)] ${
-                phaseSliceBanner.tone === 'combat'
-                  ? 'border-rose-400/80 bg-gradient-to-r from-transparent via-rose-950/90 to-transparent'
-                  : phaseSliceBanner.tone === 'turn-you'
-                    ? 'border-amber-300/85 bg-gradient-to-r from-transparent via-amber-950/90 to-transparent'
-                    : 'border-orange-400/80 bg-gradient-to-r from-transparent via-slate-950/92 to-transparent'
-              }`}
-            >
-              <div className="text-base font-black uppercase tracking-[0.26em] text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-                {phaseSliceBanner.title}
-              </div>
-              <div className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-amber-200/90">
-                {phaseSliceBanner.subtitle}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* === HEIGHT-DRIVEN BOARD STAGE (Centers flat 5×2 Nexus Mat + Flank Affinity Cycle Wheel) === */}
         <div
-          ref={boardStageRef}
-          className={`relative flex min-h-0 flex-1 items-center justify-center overflow-visible ${
-            isCompactHeight ? 'px-1 py-0.5' : 'px-2 py-1'
+          ref={shellRef}
+          data-battle-table="v4-landscape"
+          className={`yiny-battle-v4 relative bg-[#04070f] text-slate-100 transition-colors duration-500 ${
+            lethalShaking ? 'vfx-lethal-shake' : ''
           }`}
         >
-          {/* Flat Unified Neutral Nexus Playmat Surface (height-driven matWidth, zero 3D tilt) */}
-          <div
-            ref={boardRef}
-            style={{
-              width: matWidth ? `${matWidth}px` : '100%',
-            }}
-            className={`playmat-surface relative z-10 flex shrink-0 flex-col rounded-2xl border transition-[border-color,background-color] duration-500 ${
-              isCompactHeight ? 'p-1' : 'p-1.5'
-            }`}
+          {/* === CROSS-COLUMN OVERLAYS (Mounted on 1280×720 shellRef) === */}
+          <CombatArrowOverlay
+            containerRef={shellRef}
+            arrow={activeCombatArrow}
+          />
+          <VfxOverlay
+            containerRef={shellRef}
+            items={vfxItems}
+            damagePills={boardDamagePills}
+          />
+          <CardFlightLayer containerRef={shellRef} flights={activeFlights} />
+
+          {/* =================================================================
+              COLUMN 1 — FAR-LEFT UTILITY RAIL (98×720 px, x = 0..98)
+             ================================================================= */}
+          <aside
+            data-battle-col="utility"
+            className="relative z-30 flex h-[720px] w-[98px] shrink-0 flex-col items-center justify-between border-r border-amber-500/20 bg-gradient-to-b from-[#0b1020] via-[#070b15] to-[#050810] px-2 py-3"
           >
-            {/* Universal 0 > 1 > 2 > 3 > 0 Affinity Cycle Wheel docked cleanly beside the Midline outer rim */}
-            <div
-              className={`absolute right-full top-1/2 z-30 -translate-y-1/2 ${
-                isCompactHeight ? 'mr-1.5' : 'mr-2.5'
-              }`}
-            >
-              <AffinityCycleWheel compact={isCompactHeight} tooltipAlign="right" />
+            {/* Top Controls: ☰ Menu, Mute, Speed, Hotseat Switcher */}
+            <div className="relative flex w-full flex-col items-center gap-2">
+              <button
+                type="button"
+                data-pause-menu-trigger="true"
+                onClick={() => setPauseMenuOpen((v) => !v)}
+                aria-label="Open Battle Menu"
+                aria-expanded={pauseMenuOpen}
+                className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-amber-500/45 bg-slate-900/95 text-xs font-black text-amber-200 shadow transition hover:border-amber-300 hover:bg-slate-800"
+              >
+                <span>☰</span>
+                <span className="text-[9px] tracking-[0.14em]">MENU</span>
+              </button>
+
+              <div className="flex w-full items-center justify-center gap-1">
+                <SpeedToggleButton />
+                <MuteToggleButton />
+              </div>
+
+              {!isVsAi && (
+                <div className="flex w-full items-center justify-center gap-0.5 rounded-lg border border-slate-800 bg-slate-900/90 p-0.5">
+                  {([0, 1] as const).map((pId) => {
+                    const isViewing = viewingPlayer === pId;
+                    const isTurn = state.activePlayer === pId;
+                    return (
+                      <button
+                        key={pId}
+                        type="button"
+                        onClick={() => {
+                          setViewingPlayer(pId);
+                          clearSelection();
+                        }}
+                        className={`flex flex-1 items-center justify-center gap-0.5 rounded py-1 text-[8.5px] font-extrabold transition ${
+                          isViewing
+                            ? pId === 0
+                              ? 'bg-cyan-600/80 text-white'
+                              : 'bg-orange-600/80 text-white'
+                            : 'text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        {isTurn && (
+                          <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
+                        )}
+                        <span>{pId === 0 ? 'P1' : 'P2'}</span>
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => setAutoFollowActive((v) => !v)}
+                    title="Toggle Auto-Swap view"
+                    className={`rounded px-1 py-1 text-[7.5px] font-bold uppercase ${
+                      autoFollowActive
+                        ? 'bg-emerald-950/80 text-emerald-300'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    A
+                  </button>
+                </div>
+              )}
+
+              {/* Pause / Settings Popover (opens right into the stage, never clipped at x=0) */}
+              {pauseMenuOpen && (
+                <div
+                  data-pause-menu="true"
+                  className="absolute left-full top-0 z-50 ml-2 w-56 rounded-xl border border-amber-400/55 bg-[#090e1c]/98 p-2.5 shadow-[0_14px_36px_rgba(0,0,0,0.95)] backdrop-blur-md"
+                >
+                  <div className="mb-1.5 flex items-center justify-between border-b border-slate-800 pb-1.5">
+                    <span className="text-[9px] font-black uppercase tracking-[0.16em] text-amber-300">
+                      Duel Menu
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPauseMenuOpen(false)}
+                      className="rounded px-1 text-[10px] font-bold text-slate-400 hover:text-white"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <div className="mb-2 flex items-center justify-between gap-1.5 rounded-lg border border-slate-800 bg-slate-950/80 px-2 py-1">
+                    <span className="text-[9px] font-bold text-slate-400">
+                      Speed &amp; Audio
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <SpeedToggleButton />
+                      <MuteToggleButton />
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1 text-left text-[10.5px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPauseMenuOpen(false);
+                        setScreen('HUB');
+                        setActiveHubNav('PLAY');
+                      }}
+                      className="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-left text-slate-100 hover:border-amber-400/50"
+                    >
+                      ⌂ Return to Hub
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPauseMenuOpen(false);
+                        setCodexModalOpen(true);
+                      }}
+                      className="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-left text-slate-100 hover:border-amber-400/50"
+                    >
+                      📖 Codex / Rules
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPauseMenuOpen(false);
+                        setSetupOpen(true);
+                      }}
+                      className="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-left text-slate-100 hover:border-amber-400/50"
+                    >
+                      ⚙ Match Setup / New Match
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPauseMenuOpen(false);
+                        setHubOpen(true);
+                      }}
+                      className="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-left text-slate-100 hover:border-amber-400/50"
+                    >
+                      ✦ Multiverse Hub
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPauseMenuOpen(false);
+                        setHasStartedMatch(false);
+                        setScreen('HUB');
+                        setActiveHubNav('PLAY');
+                      }}
+                      className="rounded-lg border border-rose-500/45 bg-rose-950/55 px-2.5 py-1.5 text-left text-rose-200 hover:bg-rose-900/70"
+                    >
+                      ✕ Concede &amp; Exit
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* Flat Relic Tether Overlay anchored directly to equal-size 5×2 slots */}
-            <RelicTetherOverlay
-              boardRef={boardRef}
-              tethers={activeTethers}
-              layoutTick={tetherLayoutTick}
+            {/* Middle Reference Stack: Universal Affinity Cycle Wheel + Field & Void Chips */}
+            <div className="flex w-full flex-col items-center gap-3">
+              <div className="flex flex-col items-center gap-1">
+                <AffinityCycleWheel compact tooltipAlign="left" />
+                <span className="text-[7px] font-black uppercase tracking-[0.16em] text-slate-400">
+                  Cycle
+                </span>
+              </div>
+
+              {/* Active Field Chip */}
+              <button
+                type="button"
+                disabled={!activeFieldCard}
+                onClick={() => {
+                  if (activeFieldCard) {
+                    setInspected({ kind: 'DIVINE_INTERVENTION' });
+                    setDrawerOpen(false);
+                  }
+                }}
+                title={
+                  activeFieldCard
+                    ? `Active Field: ${activeFieldCard.name}`
+                    : 'No active Field card'
+                }
+                className={`flex w-full flex-col items-center rounded-lg border px-1.5 py-1.5 text-center transition ${
+                  activeFieldCard
+                    ? 'cursor-pointer border-teal-400/65 bg-teal-950/45 text-teal-100 shadow-[0_0_12px_rgba(20,184,166,0.2)] hover:border-teal-300'
+                    : 'cursor-default border-slate-800/90 bg-slate-950/60 text-slate-500'
+                }`}
+              >
+                <span className="text-[7px] font-black uppercase tracking-[0.16em] text-teal-300/85">
+                  ✦ FLD
+                </span>
+                <span className="mt-0.5 w-full truncate text-[8.5px] font-extrabold leading-tight">
+                  {activeFieldCard ? activeFieldCard.name : 'None'}
+                </span>
+              </button>
+
+              {/* Void Zone Chip */}
+              <button
+                type="button"
+                onClick={() =>
+                  setZoneBrowser({
+                    zone: 'VOID',
+                    playerId:
+                      bottomPlayer.voidZone.length > 0 ||
+                      topPlayer.voidZone.length === 0
+                        ? bottomPlayerId
+                        : topPlayerId,
+                  })
+                }
+                title={`Void Zone (Exiled): You ${bottomPlayer.voidZone.length} • Opp ${topPlayer.voidZone.length}`}
+                className={`flex w-full flex-col items-center rounded-lg border px-1.5 py-1.5 text-center transition ${
+                  totalVoidCount > 0
+                    ? 'border-purple-400/65 bg-purple-950/45 text-purple-100 shadow-[0_0_12px_rgba(168,85,247,0.22)] hover:border-purple-300'
+                    : 'border-slate-800/90 bg-slate-950/60 text-slate-400 hover:border-slate-700'
+                }`}
+              >
+                <span className="text-[7px] font-black uppercase tracking-[0.16em] text-purple-300/90">
+                  ∅ VOID
+                </span>
+                <span className="mt-0.5 font-mono text-[11px] font-black leading-none">
+                  {totalVoidCount}
+                </span>
+              </button>
+            </div>
+
+            {/* Bottom Utility: Concede */}
+            <div className="w-full">
+              <button
+                type="button"
+                onClick={() => {
+                  setPauseMenuOpen(false);
+                  setHasStartedMatch(false);
+                  setScreen('HUB');
+                  setActiveHubNav('PLAY');
+                }}
+                title="Concede duel and return to Hub"
+                className="flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-rose-500/45 bg-rose-950/50 text-[9px] font-black uppercase tracking-wider text-rose-200 transition hover:border-rose-400/75 hover:bg-rose-900/65 active:scale-95"
+              >
+                <span>✕</span>
+                <span>Concede</span>
+              </button>
+            </div>
+          </aside>
+
+          {/* =================================================================
+              COLUMN 2 — AVATARS + PHASE PANEL (256×720 px, x = 98..354)
+             ================================================================= */}
+          <aside
+            data-battle-col="avatars"
+            className="relative z-20 flex h-[720px] w-[256px] shrink-0 flex-col border-r border-amber-500/20 bg-[#050811]"
+          >
+            {/* Top Opponent Full-Bleed Player HUD (256×290 px) */}
+            <CommanderHud
+              playerId={topPlayerId}
+              name={topPlayer.name}
+              playerTitle={activeUniverse.glossary.playerTitle}
+              primaryAffinity={topPrimaryAffinity}
+              hp={visualHpOverrides?.[topPlayerId] ?? topPlayer.hp}
+              isActive={state.activePlayer === topPlayerId}
+              position="top"
+              damagePopups={damagePopups[topPlayerId]}
+              isHitShaking={hitShakeKey === `commander-hp-${topPlayerId}`}
             />
 
-            {/* Edge-to-Edge Active Field Aura Wash (when a Field card is active) */}
-            {activeFieldTint && (
+            {/* Middle Phase Panel (256×140 px) */}
+            <PhaseBar
+              state={state}
+              isAiTurn={isVsAi && state.activePlayer === aiPlayerId}
+              turnOwnerLabel={turnOwnerLabel}
+              targetingBannerText={targetingBannerText}
+              onCancelTargeting={() => setTargeting(null)}
+              onDrawCard={() =>
+                runAction({ type: 'DRAW_CARD', playerId: state.activePlayer })
+              }
+              onEnterCombat={() =>
+                runAction({
+                  type: 'ENTER_COMBAT',
+                  playerId: state.activePlayer,
+                })
+              }
+              onEndTurn={() =>
+                runAction({ type: 'END_TURN', playerId: state.activePlayer })
+              }
+            />
+
+            {/* Bottom Player Full-Bleed Player HUD (256×290 px) */}
+            <CommanderHud
+              playerId={bottomPlayerId}
+              name={bottomPlayer.name}
+              playerTitle={activeUniverse.glossary.playerTitle}
+              primaryAffinity={bottomPrimaryAffinity}
+              hp={visualHpOverrides?.[bottomPlayerId] ?? bottomPlayer.hp}
+              isActive={state.activePlayer === bottomPlayerId}
+              position="bottom"
+              damagePopups={damagePopups[bottomPlayerId]}
+              isHitShaking={hitShakeKey === `commander-hp-${bottomPlayerId}`}
+              showSwapToActive={!isVsAi && viewingPlayer !== controllingPlayer}
+              onSwapToActive={() => setViewingPlayer(controllingPlayer)}
+            />
+          </aside>
+
+          {/* =================================================================
+              COLUMN 3 — CENTERED HYBRID 5×2 NEXUS MAT (670×720 px, x = 354..1024)
+              CRITICAL: overflow-visible so 176.96px 45° flip diagonal never clips!
+             ================================================================= */}
+          <main
+            data-battle-col="center"
+            onClick={(e) => {
+              if (
+                !targeting &&
+                inspected &&
+                !(e.target as HTMLElement).closest(
+                  '[data-card-interactive], [data-floating-actions], [data-on-mat-stack-pill], [data-stack-action]',
+                )
+              ) {
+                clearSelection();
+              }
+            }}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              if (pendingAttack) {
+                setPendingAttack(null);
+              } else if (targeting) {
+                setTargeting(null);
+              } else if (inspected) {
+                clearSelection();
+              }
+            }}
+            className="relative z-10 flex h-[720px] w-[670px] shrink-0 flex-col items-center justify-center overflow-visible"
+            style={{
+              background: activeFieldTint
+                ? `radial-gradient(ellipse at center, ${activeFieldTint} 0%, rgba(7, 10, 18, 0.94) 68%, rgba(4, 6, 12, 0.99) 100%)`
+                : 'radial-gradient(ellipse at center, color-mix(in srgb, var(--yiny-mat-bg) 72%, rgba(10, 14, 26, 0.9)) 0%, rgba(7, 10, 18, 0.95) 68%, rgba(4, 6, 12, 0.99) 100%)',
+            }}
+          >
+            {/* === FLOATING 50% / 90% OPPONENT HAND (Card-Back Only, 0 <img>, click-through gaps) === */}
+            <div
+              data-floating-hand="top"
+              className="pointer-events-none absolute inset-x-0 top-0 z-[25] flex justify-center overflow-visible"
+            >
               <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-0 rounded-[inherit] transition-opacity duration-500"
-                style={{
-                  background: `radial-gradient(ellipse at center, ${activeFieldTint} 0%, rgba(5, 8, 16, 0.18) 72%, transparent 100%)`,
-                }}
+                data-hand-anchor="top"
+                className="pointer-events-none flex items-start justify-center overflow-visible"
+              >
+                {topPlayer.hand.length === 0 ? (
+                  <div className="h-[24px] w-[100px]" aria-hidden="true" />
+                ) : (
+                  topPlayer.hand.map((inst, idx) => {
+                    const isIncomingFlight = hiddenFlightHandIds.includes(
+                      inst.instanceId,
+                    );
+                    const backTint = activeUniverse.theme.cardBackCrestTint;
+                    const baseMat = activeUniverse.theme.baseMatTint;
+                    return (
+                      <button
+                        key={inst.instanceId}
+                        type="button"
+                        data-opponent-hand-card="true"
+                        data-hand-instance-id={inst.instanceId}
+                        aria-label={`Opponent hand card ${idx + 1} of ${topPlayer.hand.length} (hidden)`}
+                        onClick={(e) => e.stopPropagation()}
+                        style={{
+                          marginLeft: idx === 0 ? 0 : `${oppHandGapPx}px`,
+                          zIndex: idx + 1,
+                          borderColor: `${backTint}c8`,
+                          background: `linear-gradient(155deg, ${baseMat}, #0a0d17 62%, #04060c)`,
+                          boxShadow: `0 8px 18px rgba(0,0,0,0.82), 0 0 10px ${backTint}28`,
+                        }}
+                        className={`yiny-float-hand-top pointer-events-auto relative flex h-[146px] w-[100px] shrink-0 cursor-default items-center justify-center rounded-[6px] border-[1.5px] focus:outline-none ${
+                          isIncomingFlight
+                            ? 'pointer-events-none opacity-0'
+                            : ''
+                        }`}
+                      >
+                        <div
+                          className="pointer-events-none absolute inset-[4px] rounded-[4px] border opacity-35"
+                          style={{ borderColor: backTint }}
+                        />
+                        <CompassSigil
+                          className="h-8 w-8 opacity-85"
+                          style={{
+                            color: backTint,
+                            filter: `drop-shadow(0 0 6px ${backTint}55)`,
+                          }}
+                        />
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Non-blocking Combat & Effect Banners scoped cleanly below 90% Opponent Hand */}
+            {errorToast && (
+              <div className="pointer-events-none absolute inset-x-6 top-[138px] z-40 mx-auto max-w-md rounded-lg border border-rose-400/70 bg-rose-950/95 px-3 py-1.5 text-center text-[10.5px] font-bold text-rose-100 shadow-lg">
+                ⚠ {errorToast}
+              </div>
+            )}
+            {!errorToast && effectSpotlight && (
+              <EffectSpotlightBanner
+                spotlight={effectSpotlight}
+                onSkip={skipCurrentSpotlightBeat}
               />
             )}
+            {!errorToast && !effectSpotlight && aiToast && (
+              <div className="pointer-events-none absolute inset-x-8 top-[138px] z-30 mx-auto max-w-sm rounded-full border border-orange-400/55 bg-slate-950/92 px-3 py-1 text-center text-[9.5px] font-extrabold tracking-wide text-orange-200 shadow-lg backdrop-blur">
+                {aiToast}
+              </div>
+            )}
+            {!errorToast && !effectSpotlight && !aiToast && swapBanner && (
+              <div className="pointer-events-none absolute inset-x-8 top-[138px] z-30 mx-auto max-w-sm rounded-full border border-amber-400/50 bg-amber-950/90 px-3 py-1 text-center text-[9.5px] font-extrabold tracking-wide text-amber-200 shadow-lg">
+                ⇄ {swapBanner}
+              </div>
+            )}
 
-            {/* Neutral Nexus Geometric Inlay + Optional Center Emblem + Ambient Atmosphere */}
-            <AmbientFxLayer
-              preset={activeUniverse.theme.ambientFx}
-              centerEmblemPath={activeUniverse.theme.centerEmblemPath}
-            />
-
-            {/* Crisp Inner Hairline Border */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-[3px] z-0 rounded-[13px] border"
-              style={{
-                borderColor:
-                  'color-mix(in srgb, var(--yiny-mat-border) 20%, transparent)',
-              }}
-            />
-
-            {/* === OPPONENT HALF: EQUAL 5×2 ZONE GRID (10 identical zones) === */}
-            <div
-              className={`relative z-10 grid w-full grid-cols-5 grid-rows-2 ${
-                isCompactHeight ? 'gap-1' : 'gap-1.5'
-              }`}
-            >
-              {/* ROW 1: OPPONENT BACKROW [Opp Resv] [Opp S3, S2, S1] [Opp Evo] */}
-              <CardStackSlot
-                kind="reserve"
-                count={topPlayer.reserveZone.length}
-                heightClass="aspect-[4/5]"
-                label="Resv"
-                zoneKey={`reserve-${topPlayerId}`}
-                shuffleTick={reserveShuffleTick[topPlayerId]}
-                title={`${topPlayer.name}'s Reserve Zone (${topPlayer.reserveZone.length} cards)`}
-              />
-
-              {oppSlotOrder.map((slot) => {
-                const strat = topPlayer.strategyZones[slot];
-                const targetable = isStrategySlotTargetable(topPlayerId, slot);
-                const zoneKey = `strat-${topPlayerId}-${slot}`;
-                return (
-                  <div
-                    key={`top-strat-${slot}`}
-                    data-zone-key={zoneKey}
-                    onClick={() => handleStrategySlotClick(topPlayerId, slot)}
-                    className={`flex aspect-[4/5] w-full items-center justify-center rounded-md transition ${
-                      targetable
-                        ? 'zone-legal-pulse cursor-pointer border-2 bg-amber-950/35'
-                        : 'stone-slot'
-                    }`}
-                  >
-                    {strat ? (
-                      <CardTile
-                        cardId={strat.instance.cardId}
-                        variant="field"
-                        zoneKind="strategy"
-                        faceUp={strat.faceUp}
-                        isTetherHighlighted={isStrategyTetherHighlighted(
-                          topPlayerId,
-                          slot,
-                        )}
-                        isTargetable={targetable}
-                        isLanding={landingZoneKeys.includes(zoneKey)}
-                        isFlightHidden={hiddenFlightZones.includes(zoneKey)}
-                        clashLinkNumber={clashLinkByZone[zoneKey] ?? null}
-                        isSelected={
-                          inspected?.kind === 'STRATEGY' &&
-                          inspected.playerId === topPlayerId &&
-                          inspected.slot === slot
-                        }
-                        onMouseEnter={() =>
-                          setHoveredCard({
-                            kind: 'STRATEGY',
-                            playerId: topPlayerId,
-                            slot,
-                          })
-                        }
-                        onMouseLeave={() => setHoveredCard(null)}
-                        onClick={() =>
-                          handleStrategySlotClick(topPlayerId, slot)
-                        }
-                      />
-                    ) : (
-                      <span className="text-[7px] font-bold uppercase tracking-[0.2em] text-amber-200/20">
-                        S{slot + 1}
-                      </span>
-                    )}
+            {/* Phase / Turn Kinetic Midline Slice Banner (~650ms) */}
+            {phaseSliceBanner && (
+              <div
+                key={phaseSliceBanner.id}
+                className="phase-slice-anim pointer-events-none absolute inset-x-0 top-[44%] z-40 flex flex-col items-center justify-center py-2 text-center backdrop-blur-[2px]"
+              >
+                <div
+                  className={`w-full border-y-2 py-1.5 shadow-[0_0_32px_rgba(0,0,0,0.9)] ${
+                    phaseSliceBanner.tone === 'combat'
+                      ? 'border-rose-400/80 bg-gradient-to-r from-transparent via-rose-950/90 to-transparent'
+                      : phaseSliceBanner.tone === 'turn-you'
+                        ? 'border-amber-300/85 bg-gradient-to-r from-transparent via-amber-950/90 to-transparent'
+                        : 'border-orange-400/80 bg-gradient-to-r from-transparent via-slate-950/92 to-transparent'
+                  }`}
+                >
+                  <div className="text-base font-black uppercase tracking-[0.26em] text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                    {phaseSliceBanner.title}
                   </div>
-                );
-              })}
+                  <div className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-amber-200/90">
+                    {phaseSliceBanner.subtitle}
+                  </div>
+                </div>
+              </div>
+            )}
 
-              <CardStackSlot
-                kind="evolution"
-                count={topPlayer.evolutionZone.length}
-                heightClass="aspect-[4/5]"
-                label="Evo"
-                zoneKey={`evo-${topPlayerId}`}
-                title="Opponent Evolution Zone (Count Only)"
+            {/* === HYBRID FLAT 5×2 NEUTRAL NEXUS MAT (Exact 670×612 px, centered at y = 54..666, overflow-visible) === */}
+            <div
+              ref={boardRef}
+              className="playmat-surface relative z-10 box-border flex h-[612px] w-[670px] shrink-0 flex-col overflow-visible rounded-xl border px-[5px] py-[3px] transition-[border-color,background-color] duration-500"
+            >
+              {/* Flat Relic Tether Overlay anchored directly to 5×2 slots */}
+              <RelicTetherOverlay
+                boardRef={boardRef}
+                tethers={activeTethers}
+                layoutTick={tetherLayoutTick}
               />
 
-              {/* ROW 2: OPPONENT FRONTLINE [Opp Discard + Void] [Opp U3, U2, U1] [Opp Field] */}
-              <CardStackSlot
-                kind="fallen"
-                count={topPlayer.fallenZone.length}
-                topCardId={topFallenTopId}
-                heightClass="aspect-[4/5]"
-                label="Discard"
-                title={`Open ${topPlayer.name}'s Discard Zone`}
-                zoneKey={`fallen-${topPlayerId}`}
-                voidCount={topPlayer.voidZone.length}
-                voidBadgeSide="right"
-                voidBadgeKey={`void-${topPlayerId}`}
-                onOpenZone={() =>
-                  setZoneBrowser({ zone: 'FALLEN', playerId: topPlayerId })
-                }
-                onOpenVoid={() =>
-                  setZoneBrowser({ zone: 'VOID', playerId: topPlayerId })
-                }
+              {/* Edge-to-Edge Active Field Aura Wash */}
+              {activeFieldTint && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-0 rounded-[inherit] transition-opacity duration-500"
+                  style={{
+                    background: `radial-gradient(ellipse at center, ${activeFieldTint} 0%, rgba(5, 8, 16, 0.18) 72%, transparent 100%)`,
+                  }}
+                />
+              )}
+
+              {/* Neutral Nexus Geometric Inlay + Optional Center Emblem + Ambient Atmosphere */}
+              <AmbientFxLayer
+                preset={activeUniverse.theme.ambientFx}
+                centerEmblemPath={activeUniverse.theme.centerEmblemPath}
               />
 
-              {oppSlotOrder.map((slot) => {
-                const zoneKey = `deploy-${topPlayerId}-${slot}`;
-                const liveUnit = topPlayer.deploymentZones[slot];
-                const ghost = ghostUnits[zoneKey];
-                const useGhost = Boolean(ghost && (ghost.overrideLive || !liveUnit));
-                const unit = useGhost ? ghost!.unit : liveUnit;
-                const stats = useGhost
-                  ? ghost!.stats
-                  : liveUnit
-                    ? getEffectiveStats(state, topPlayerId, slot)
-                    : null;
-                const targetable = isDeploymentSlotTargetable(
-                  topPlayerId,
-                  slot,
-                );
+              {/* Crisp Inner Hairline Border */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-[2px] z-0 rounded-[10px] border"
+                style={{
+                  borderColor:
+                    'color-mix(in srgb, var(--yiny-mat-border) 22%, transparent)',
+                }}
+              />
 
-                let matchupBadge: ElementalOutcome | null = null;
-                if (
-                  targeting?.kind === 'ATTACK_TARGET' &&
-                  liveUnit &&
-                  liveUnit.faceUp &&
-                  targetable
-                ) {
-                  matchupBadge = previewCombat(
-                    state,
-                    targeting.playerId,
-                    targeting.attackerSlot,
-                    topPlayerId,
-                    slot,
-                  ).outcome;
-                }
+              {/* === ROW 1: OPPONENT BACKROW [100×146 Resv] [6px] [3× 146×146 S3, S2, S1] [6px] [100×146 Evo] === */}
+              <div className="yiny-mat-row relative z-10 overflow-visible">
+                <div className="mr-[6px] shrink-0 overflow-visible">
+                  <CardStackSlot
+                    kind="reserve"
+                    count={topPlayer.reserveZone.length}
+                    heightClass="h-[146px] w-[100px]"
+                    label="Resv"
+                    zoneKey={`reserve-${topPlayerId}`}
+                    shuffleTick={reserveShuffleTick[topPlayerId]}
+                    title={`${topPlayer.name}'s Reserve Zone (${topPlayer.reserveZone.length} cards)`}
+                  />
+                </div>
 
-                return (
-                  <div
-                    key={`top-deploy-${slot}`}
-                    data-zone-key={zoneKey}
-                    onClick={() =>
-                      handleDeploymentSlotClick(topPlayerId, slot)
-                    }
-                    className={`flex aspect-[4/5] w-full items-center justify-center rounded-md transition ${
-                      targetable
-                        ? 'zone-legal-pulse cursor-pointer border-2 bg-amber-950/35'
-                        : 'stone-slot'
-                    }`}
-                  >
-                    {unit ? (
-                      <CardTile
-                        cardId={unit.instance.cardId}
-                        variant="field"
-                        zoneKind="unit"
-                        faceUp={unit.faceUp}
-                        stance={unit.stance}
-                        stats={stats}
-                        hasRelic={(stats?.equippedRelicIds.length ?? 0) > 0}
-                        isTetherHighlighted={isUnitTetherHighlighted(
-                          topPlayerId,
-                          slot,
+                <div className="flex shrink-0 items-center gap-[4px] overflow-visible">
+                  {oppSlotOrder.map((slot) => {
+                    const strat = topPlayer.strategyZones[slot];
+                    const targetable = isStrategySlotTargetable(topPlayerId, slot);
+                    const zoneKey = `strat-${topPlayerId}-${slot}`;
+                    return (
+                      <div
+                        key={`top-strat-${slot}`}
+                        data-zone-key={zoneKey}
+                        onClick={() => handleStrategySlotClick(topPlayerId, slot)}
+                        className={`flex h-[146px] w-[146px] shrink-0 items-center justify-center overflow-visible rounded-md transition ${
+                          targetable
+                            ? 'zone-legal-pulse cursor-pointer border-2 bg-amber-950/35'
+                            : 'stone-slot'
+                        }`}
+                      >
+                        {strat ? (
+                          <CardTile
+                            cardId={strat.instance.cardId}
+                            variant="field"
+                            zoneKind="strategy"
+                            faceUp={strat.faceUp}
+                            isTetherHighlighted={isStrategyTetherHighlighted(
+                              topPlayerId,
+                              slot,
+                            )}
+                            isTargetable={targetable}
+                            isLanding={landingZoneKeys.includes(zoneKey)}
+                            isFlightHidden={hiddenFlightZones.includes(zoneKey)}
+                            clashLinkNumber={clashLinkByZone[zoneKey] ?? null}
+                            isSelected={
+                              inspected?.kind === 'STRATEGY' &&
+                              inspected.playerId === topPlayerId &&
+                              inspected.slot === slot
+                            }
+                            onMouseEnter={() =>
+                              setHoveredCard({
+                                kind: 'STRATEGY',
+                                playerId: topPlayerId,
+                                slot,
+                              })
+                            }
+                            onMouseLeave={() => setHoveredCard(null)}
+                            onClick={() =>
+                              handleStrategySlotClick(topPlayerId, slot)
+                            }
+                          />
+                        ) : (
+                          <span className="text-[8px] font-bold uppercase tracking-[0.22em] text-amber-200/20">
+                            S{slot + 1}
+                          </span>
                         )}
-                        isTargetable={targetable}
-                        matchupBadge={matchupBadge}
-                        clashLinkNumber={clashLinkByZone[zoneKey] ?? null}
-                        flipMode={
-                          flipState?.zoneKey === zoneKey ? flipState.mode : null
-                        }
-                        isLanding={landingZoneKeys.includes(zoneKey)}
-                        isFlightHidden={hiddenFlightZones.includes(zoneKey)}
-                        isHitShaking={hitShakeKey === zoneKey}
-                        lungeDirection={
-                          lungeState?.zoneKey === zoneKey
-                            ? lungeState.dir
-                            : null
-                        }
-                        isSelected={
-                          inspected?.kind === 'DEPLOYMENT' &&
-                          inspected.playerId === topPlayerId &&
-                          inspected.slot === slot
-                        }
-                        onMouseEnter={() =>
-                          setHoveredCard({
-                            kind: 'DEPLOYMENT',
-                            playerId: topPlayerId,
-                            slot,
-                          })
-                        }
-                        onMouseLeave={() => setHoveredCard(null)}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="ml-[6px] shrink-0 overflow-visible">
+                  <CardStackSlot
+                    kind="evolution"
+                    count={topPlayer.evolutionZone.length}
+                    heightClass="h-[146px] w-[100px]"
+                    label="Evo"
+                    zoneKey={`evo-${topPlayerId}`}
+                    title="Opponent Evolution Zone (Count Only)"
+                  />
+                </div>
+              </div>
+
+              {/* === ROW 2: OPPONENT FRONTLINE [100×146 Discard+Void] [6px] [3× 146×146 U3, U2, U1] [6px] [100×146 Field] === */}
+              <div className="yiny-mat-row relative z-10 mt-[4px] overflow-visible">
+                <div className="mr-[6px] shrink-0 overflow-visible">
+                  <CardStackSlot
+                    kind="fallen"
+                    count={topPlayer.fallenZone.length}
+                    topCardId={topFallenTopId}
+                    heightClass="h-[146px] w-[100px]"
+                    label="Discard"
+                    title={`Open ${topPlayer.name}'s Discard Zone`}
+                    zoneKey={`fallen-${topPlayerId}`}
+                    voidCount={topPlayer.voidZone.length}
+                    voidBadgeSide="right"
+                    voidBadgeKey={`void-${topPlayerId}`}
+                    onOpenZone={() =>
+                      setZoneBrowser({ zone: 'FALLEN', playerId: topPlayerId })
+                    }
+                    onOpenVoid={() =>
+                      setZoneBrowser({ zone: 'VOID', playerId: topPlayerId })
+                    }
+                  />
+                </div>
+
+                <div className="flex shrink-0 items-center gap-[4px] overflow-visible">
+                  {oppSlotOrder.map((slot) => {
+                    const zoneKey = `deploy-${topPlayerId}-${slot}`;
+                    const liveUnit = topPlayer.deploymentZones[slot];
+                    const ghost = ghostUnits[zoneKey];
+                    const useGhost = Boolean(
+                      ghost && (ghost.overrideLive || !liveUnit),
+                    );
+                    const unit = useGhost ? ghost!.unit : liveUnit;
+                    const stats = useGhost
+                      ? ghost!.stats
+                      : liveUnit
+                        ? getEffectiveStats(state, topPlayerId, slot)
+                        : null;
+                    const targetable = isDeploymentSlotTargetable(
+                      topPlayerId,
+                      slot,
+                    );
+
+                    let matchupBadge: ElementalOutcome | null = null;
+                    if (
+                      targeting?.kind === 'ATTACK_TARGET' &&
+                      liveUnit &&
+                      liveUnit.faceUp &&
+                      targetable
+                    ) {
+                      matchupBadge = previewCombat(
+                        state,
+                        targeting.playerId,
+                        targeting.attackerSlot,
+                        topPlayerId,
+                        slot,
+                      ).outcome;
+                    }
+
+                    return (
+                      <div
+                        key={`top-deploy-${slot}`}
+                        data-zone-key={zoneKey}
                         onClick={() =>
                           handleDeploymentSlotClick(topPlayerId, slot)
                         }
-                      />
-                    ) : (
-                      <span className="text-[7px] font-bold uppercase tracking-[0.2em] text-amber-200/20">
-                        U{slot + 1}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
+                        className={`flex h-[146px] w-[146px] shrink-0 items-center justify-center overflow-visible rounded-md transition ${
+                          targetable
+                            ? 'zone-legal-pulse cursor-pointer border-2 bg-amber-950/35'
+                            : 'stone-slot'
+                        }`}
+                      >
+                        {unit ? (
+                          <CardTile
+                            cardId={unit.instance.cardId}
+                            variant="field"
+                            zoneKind="unit"
+                            faceUp={unit.faceUp}
+                            stance={unit.stance}
+                            stats={stats}
+                            hasRelic={(stats?.equippedRelicIds.length ?? 0) > 0}
+                            isTetherHighlighted={isUnitTetherHighlighted(
+                              topPlayerId,
+                              slot,
+                            )}
+                            isTargetable={targetable}
+                            matchupBadge={matchupBadge}
+                            clashLinkNumber={clashLinkByZone[zoneKey] ?? null}
+                            flipMode={
+                              flipState?.zoneKey === zoneKey
+                                ? flipState.mode
+                                : null
+                            }
+                            isLanding={landingZoneKeys.includes(zoneKey)}
+                            isFlightHidden={hiddenFlightZones.includes(zoneKey)}
+                            isHitShaking={hitShakeKey === zoneKey}
+                            lungeDirection={
+                              lungeState?.zoneKey === zoneKey
+                                ? lungeState.dir
+                                : null
+                            }
+                            isSelected={
+                              inspected?.kind === 'DEPLOYMENT' &&
+                              inspected.playerId === topPlayerId &&
+                              inspected.slot === slot
+                            }
+                            onMouseEnter={() =>
+                              setHoveredCard({
+                                kind: 'DEPLOYMENT',
+                                playerId: topPlayerId,
+                                slot,
+                              })
+                            }
+                            onMouseLeave={() => setHoveredCard(null)}
+                            onClick={() =>
+                              handleDeploymentSlotClick(topPlayerId, slot)
+                            }
+                          />
+                        ) : (
+                          <span className="text-[8px] font-bold uppercase tracking-[0.22em] text-amber-200/20">
+                            U{slot + 1}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
 
-              {/* Opponent Mirrored Field Zone */}
-              <div
-                data-zone-key={oppOwnsField ? 'field' : `divine-${topPlayerId}`}
-                className="flex aspect-[4/5] w-full items-center justify-center rounded-md border border-teal-400/25 bg-teal-950/15 shadow-inner"
-              >
-                {oppOwnsField && state.divineIntervention ? (
-                  <CardTile
-                    cardId={state.divineIntervention.instance.cardId}
-                    variant="field"
-                    zoneKind="field"
-                    isSelected={inspected?.kind === 'DIVINE_INTERVENTION'}
-                    isLanding={landingZoneKeys.includes('field')}
-                    isFlightHidden={hiddenFlightZones.includes('field')}
-                    clashLinkNumber={clashLinkByZone['field'] ?? null}
-                    onMouseEnter={() =>
-                      setHoveredCard({ kind: 'DIVINE_INTERVENTION' })
-                    }
-                    onMouseLeave={() => setHoveredCard(null)}
-                    onClick={() => {
-                      if (inspected?.kind === 'DIVINE_INTERVENTION' && !drawerOpen) {
-                        clearSelection();
-                      } else {
-                        setInspected({ kind: 'DIVINE_INTERVENTION' });
-                        setDrawerOpen(false);
+                {/* Opponent Mirrored Field Zone (100×146 px) */}
+                <div
+                  data-zone-key={oppOwnsField ? 'field' : `divine-${topPlayerId}`}
+                  className="ml-[6px] flex h-[146px] w-[100px] shrink-0 items-center justify-center overflow-visible rounded-md border border-teal-400/25 bg-teal-950/15 shadow-inner"
+                >
+                  {oppOwnsField && state.divineIntervention ? (
+                    <CardTile
+                      cardId={state.divineIntervention.instance.cardId}
+                      variant="field"
+                      zoneKind="field"
+                      isSelected={inspected?.kind === 'DIVINE_INTERVENTION'}
+                      isLanding={landingZoneKeys.includes('field')}
+                      isFlightHidden={hiddenFlightZones.includes('field')}
+                      clashLinkNumber={clashLinkByZone['field'] ?? null}
+                      onMouseEnter={() =>
+                        setHoveredCard({ kind: 'DIVINE_INTERVENTION' })
                       }
-                    }}
-                  />
-                ) : (
-                  <div
-                    title={affinityCycleTitle}
-                    className="flex flex-col items-center justify-center gap-0.5 text-center"
-                  >
-                    <div className="text-[10px] text-teal-400/45">✦</div>
-                    <span className="text-[6px] font-extrabold uppercase tracking-wider text-teal-300/55">
-                      Field
-                    </span>
-                  </div>
-                )}
+                      onMouseLeave={() => setHoveredCard(null)}
+                      onClick={() => {
+                        if (
+                          inspected?.kind === 'DIVINE_INTERVENTION' &&
+                          !drawerOpen
+                        ) {
+                          clearSelection();
+                        } else {
+                          setInspected({ kind: 'DIVINE_INTERVENTION' });
+                          setDrawerOpen(false);
+                        }
+                      }}
+                    />
+                  ) : (
+                    <div
+                      title={affinityCycleTitle}
+                      className="flex flex-col items-center justify-center gap-0.5 text-center"
+                    >
+                      <div className="text-xs text-teal-400/45">✦</div>
+                      <span className="text-[7px] font-extrabold uppercase tracking-wider text-teal-300/55">
+                        Field
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
 
-            {/* === MIDLINE DIVIDER + FLAT PHASE BAR (In-flow between the two 5×2 grids; zero card overlap) === */}
-            <div
-              className={`relative z-20 flex items-center justify-center ${
-                isCompactHeight ? 'my-1' : 'my-1.5'
-              }`}
-            >
+              {/* === THIN 12px DECORATIVE MIDLINE SEAM (Zero buttons inside!) === */}
               <div
+                data-midline-seam="true"
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-1/2 h-[1.5px] -translate-y-1/2"
-                style={{
-                  background:
-                    'linear-gradient(90deg, transparent, color-mix(in srgb, var(--yiny-midline-glow) 55%, transparent), transparent)',
-                }}
-              />
-              <div className="w-full">
-                <PhaseBar
-                  state={state}
-                  compact={isCompactHeight}
-                  isAiTurn={isVsAi && state.activePlayer === aiPlayerId}
-                  targetingBannerText={targetingBannerText}
-                  onCancelTargeting={() => setTargeting(null)}
-                  onDrawCard={() =>
-                    runAction({ type: 'DRAW_CARD', playerId: state.activePlayer })
-                  }
-                  onEnterCombat={() =>
-                    runAction({
-                      type: 'ENTER_COMBAT',
-                      playerId: state.activePlayer,
-                    })
-                  }
-                  onEndTurn={() =>
-                    runAction({ type: 'END_TURN', playerId: state.activePlayer })
-                  }
-                  onOpenLog={() => setLogOpen(true)}
+                className="relative z-10 flex h-[12px] w-full shrink-0 items-center justify-center"
+              >
+                <div
+                  className="h-[1.5px] w-full"
+                  style={{
+                    background:
+                      'linear-gradient(90deg, transparent 2%, color-mix(in srgb, var(--yiny-midline-glow) 60%, transparent) 50%, transparent 98%)',
+                  }}
+                />
+                <span
+                  className="absolute h-2 w-2 rotate-45 border bg-[#090d1a]"
+                  style={{
+                    borderColor: 'var(--yiny-midline-glow)',
+                    boxShadow: '0 0 8px var(--yiny-midline-glow)',
+                  }}
                 />
               </div>
-            </div>
 
-            {/* === PLAYER HALF: EQUAL 5×2 ZONE GRID (10 identical zones, mirrored) === */}
-            <div
-              className={`relative z-10 grid w-full grid-cols-5 grid-rows-2 ${
-                isCompactHeight ? 'gap-1' : 'gap-1.5'
-              }`}
-            >
-              {/* ROW 1: PLAYER FRONTLINE [Player Field] [Player U1, U2, U3] [Player Discard + Void] */}
-              <div
-                data-zone-key={
-                  playerOwnsField || !state.divineIntervention
-                    ? 'field'
-                    : `divine-${bottomPlayerId}`
-                }
-                className="flex aspect-[4/5] w-full items-center justify-center rounded-md border border-teal-400/35 bg-teal-950/20 shadow-inner"
-              >
-                {playerOwnsField && state.divineIntervention ? (
-                  <CardTile
-                    cardId={state.divineIntervention.instance.cardId}
-                    variant="field"
-                    zoneKind="field"
-                    isSelected={inspected?.kind === 'DIVINE_INTERVENTION'}
-                    isLanding={landingZoneKeys.includes('field')}
-                    isFlightHidden={hiddenFlightZones.includes('field')}
-                    clashLinkNumber={clashLinkByZone['field'] ?? null}
-                    onMouseEnter={() =>
-                      setHoveredCard({ kind: 'DIVINE_INTERVENTION' })
-                    }
-                    onMouseLeave={() => setHoveredCard(null)}
-                    onClick={() => {
-                      if (inspected?.kind === 'DIVINE_INTERVENTION' && !drawerOpen) {
-                        clearSelection();
-                      } else {
-                        setInspected({ kind: 'DIVINE_INTERVENTION' });
-                        setDrawerOpen(false);
+              {/* === ROW 3: PLAYER FRONTLINE [100×146 Field] [6px] [3× 146×146 U1, U2, U3] [6px] [100×146 Discard+Void] === */}
+              <div className="yiny-mat-row relative z-10 overflow-visible">
+                <div
+                  data-zone-key={
+                    playerOwnsField || !state.divineIntervention
+                      ? 'field'
+                      : `divine-${bottomPlayerId}`
+                  }
+                  className="mr-[6px] flex h-[146px] w-[100px] shrink-0 items-center justify-center overflow-visible rounded-md border border-teal-400/35 bg-teal-950/20 shadow-inner"
+                >
+                  {playerOwnsField && state.divineIntervention ? (
+                    <CardTile
+                      cardId={state.divineIntervention.instance.cardId}
+                      variant="field"
+                      zoneKind="field"
+                      isSelected={inspected?.kind === 'DIVINE_INTERVENTION'}
+                      isLanding={landingZoneKeys.includes('field')}
+                      isFlightHidden={hiddenFlightZones.includes('field')}
+                      clashLinkNumber={clashLinkByZone['field'] ?? null}
+                      onMouseEnter={() =>
+                        setHoveredCard({ kind: 'DIVINE_INTERVENTION' })
                       }
-                    }}
-                  />
-                ) : (
-                  <div className="text-center">
-                    <div className="text-[10px] text-teal-400/50">✦</div>
-                    <div className="text-[6px] font-extrabold uppercase tracking-wider text-teal-300/60">
-                      Field
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {playerSlotOrder.map((slot) => {
-                const zoneKey = `deploy-${bottomPlayerId}-${slot}`;
-                const liveUnit = bottomPlayer.deploymentZones[slot];
-                const ghost = ghostUnits[zoneKey];
-                const useGhost = Boolean(ghost && (ghost.overrideLive || !liveUnit));
-                const unit = useGhost ? ghost!.unit : liveUnit;
-                const stats = useGhost
-                  ? ghost!.stats
-                  : liveUnit
-                    ? getEffectiveStats(state, bottomPlayerId, slot)
-                    : null;
-                const targetable = isDeploymentSlotTargetable(
-                  bottomPlayerId,
-                  slot,
-                );
-                const selectedTarget =
-                  targeting?.kind === 'PROMOTE_SACRIFICES' &&
-                  targeting.selectedSacrifices.includes(slot);
-                const hasReadyActiveEffect = (() => {
-                  if (
-                    state.phase !== 'ACTION' ||
-                    !liveUnit ||
-                    !liveUnit.faceUp
-                  ) {
-                    return false;
-                  }
-                  const c = activeUniverse.getCardById(liveUnit.instance.cardId);
-                  if (
-                    !c ||
-                    (c.category !== 'Special Unit' &&
-                      c.category !== 'Evolved Unit') ||
-                    c.subtype !== 'Active (Once per turn)'
-                  ) {
-                    return false;
-                  }
-                  const eff = getActiveUnitEffectTargets(
-                    state,
-                    bottomPlayerId,
-                    slot,
-                  );
-                  return Boolean(eff.canActivate ?? eff.eligible.length > 0);
-                })();
-                const canActNow =
-                  !isAiControlling &&
-                  !playbackQueueBusy &&
-                  state.winner === null &&
-                  state.pendingPrompt === null &&
-                  state.clash === null &&
-                  state.activePlayer === bottomPlayerId &&
-                  liveUnit !== null &&
-                  ((state.phase === 'COMBAT' &&
-                    liveUnit.faceUp &&
-                    liveUnit.stance === 'ATTACK' &&
-                    !liveUnit.hasAttackedThisTurn) ||
-                    (state.phase === 'ACTION' &&
-                      (((!liveUnit.faceUp || liveUnit.stance === 'DEFENSE') &&
-                        canSwitchStance(state, bottomPlayerId, slot)) ||
-                        hasReadyActiveEffect)));
-
-                return (
-                  <div
-                    key={`bot-deploy-${slot}`}
-                    data-zone-key={zoneKey}
-                    onClick={() =>
-                      handleDeploymentSlotClick(bottomPlayerId, slot)
-                    }
-                    className={`flex aspect-[4/5] w-full items-center justify-center rounded-md transition ${
-                      targetable
-                        ? 'zone-legal-pulse cursor-pointer border-2 bg-cyan-950/30'
-                        : 'stone-slot'
-                    }`}
-                  >
-                    {unit ? (
-                      <CardTile
-                        cardId={unit.instance.cardId}
-                        variant="field"
-                        zoneKind="unit"
-                        faceUp={unit.faceUp}
-                        stance={unit.stance}
-                        stats={stats}
-                        hasRelic={(stats?.equippedRelicIds.length ?? 0) > 0}
-                        hasAttacked={unit.hasAttackedThisTurn}
-                        canActIndicator={canActNow}
-                        isTetherHighlighted={isUnitTetherHighlighted(
-                          bottomPlayerId,
-                          slot,
-                        )}
-                        isTargetable={targetable}
-                        isSelectedTarget={selectedTarget}
-                        clashLinkNumber={clashLinkByZone[zoneKey] ?? null}
-                        flipMode={
-                          flipState?.zoneKey === zoneKey ? flipState.mode : null
+                      onMouseLeave={() => setHoveredCard(null)}
+                      onClick={() => {
+                        if (
+                          inspected?.kind === 'DIVINE_INTERVENTION' &&
+                          !drawerOpen
+                        ) {
+                          clearSelection();
+                        } else {
+                          setInspected({ kind: 'DIVINE_INTERVENTION' });
+                          setDrawerOpen(false);
                         }
-                        isLanding={landingZoneKeys.includes(zoneKey)}
-                        isFlightHidden={hiddenFlightZones.includes(zoneKey)}
-                        isHitShaking={hitShakeKey === zoneKey}
-                        lungeDirection={
-                          lungeState?.zoneKey === zoneKey
-                            ? lungeState.dir
-                            : null
-                        }
-                        isSelected={
-                          inspected?.kind === 'DEPLOYMENT' &&
-                          inspected.playerId === bottomPlayerId &&
-                          inspected.slot === slot
-                        }
-                        onMouseEnter={() =>
-                          setHoveredCard({
-                            kind: 'DEPLOYMENT',
-                            playerId: bottomPlayerId,
-                            slot,
-                          })
-                        }
-                        onMouseLeave={() => setHoveredCard(null)}
-                        onClick={() =>
-                          handleDeploymentSlotClick(bottomPlayerId, slot)
-                        }
-                      />
-                    ) : (
-                      <span className="text-[7px] font-bold uppercase tracking-[0.2em] text-amber-200/25">
-                        U{slot + 1}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-
-              <CardStackSlot
-                kind="fallen"
-                count={bottomPlayer.fallenZone.length}
-                topCardId={bottomFallenTopId}
-                heightClass="aspect-[4/5]"
-                label="Discard"
-                title={`Open ${bottomPlayer.name}'s Discard Zone`}
-                zoneKey={`fallen-${bottomPlayerId}`}
-                voidCount={bottomPlayer.voidZone.length}
-                voidBadgeSide="left"
-                voidBadgeKey={`void-${bottomPlayerId}`}
-                onOpenZone={() =>
-                  setZoneBrowser({ zone: 'FALLEN', playerId: bottomPlayerId })
-                }
-                onOpenVoid={() =>
-                  setZoneBrowser({ zone: 'VOID', playerId: bottomPlayerId })
-                }
-              />
-
-              {/* ROW 2: PLAYER BACKROW [Player Evo] [Player S1, S2, S3] [Player Resv] */}
-              <CardStackSlot
-                kind="evolution"
-                count={bottomPlayer.evolutionZone.length}
-                heightClass="aspect-[4/5]"
-                label="Evo"
-                zoneKey={`evo-${bottomPlayerId}`}
-                title={`Open ${bottomPlayer.name}'s Evolution Zone`}
-                onOpenZone={() =>
-                  setZoneBrowser({
-                    zone: 'EVOLUTION',
-                    playerId: bottomPlayerId,
-                  })
-                }
-              />
-
-              {playerSlotOrder.map((slot) => {
-                const strat = bottomPlayer.strategyZones[slot];
-                const targetable = isStrategySlotTargetable(
-                  bottomPlayerId,
-                  slot,
-                );
-                const zoneKey = `strat-${bottomPlayerId}-${slot}`;
-                return (
-                  <div
-                    key={`bot-strat-${slot}`}
-                    data-zone-key={zoneKey}
-                    onClick={() =>
-                      handleStrategySlotClick(bottomPlayerId, slot)
-                    }
-                    className={`flex aspect-[4/5] w-full items-center justify-center rounded-md transition ${
-                      targetable
-                        ? 'zone-legal-pulse cursor-pointer border-2 bg-cyan-950/30'
-                        : 'stone-slot'
-                    }`}
-                  >
-                    {strat ? (
-                      <CardTile
-                        cardId={strat.instance.cardId}
-                        variant="field"
-                        zoneKind="strategy"
-                        faceUp={strat.faceUp}
-                        isSameTurnLockedTrap={
-                          !strat.faceUp && strat.setTurn >= state.turnNumber
-                        }
-                        isTetherHighlighted={isStrategyTetherHighlighted(
-                          bottomPlayerId,
-                          slot,
-                        )}
-                        isTargetable={targetable}
-                        isLanding={landingZoneKeys.includes(zoneKey)}
-                        isFlightHidden={hiddenFlightZones.includes(zoneKey)}
-                        clashLinkNumber={clashLinkByZone[zoneKey] ?? null}
-                        isSelected={
-                          inspected?.kind === 'STRATEGY' &&
-                          inspected.playerId === bottomPlayerId &&
-                          inspected.slot === slot
-                        }
-                        onMouseEnter={() =>
-                          setHoveredCard({
-                            kind: 'STRATEGY',
-                            playerId: bottomPlayerId,
-                            slot,
-                          })
-                        }
-                        onMouseLeave={() => setHoveredCard(null)}
-                        onClick={() =>
-                          handleStrategySlotClick(bottomPlayerId, slot)
-                        }
-                      />
-                    ) : (
-                      <span className="text-[7px] font-bold uppercase tracking-[0.2em] text-amber-200/20">
-                        S{slot + 1}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-
-              <CardStackSlot
-                kind="reserve"
-                count={bottomPlayer.reserveZone.length}
-                heightClass="aspect-[4/5]"
-                label="Resv"
-                zoneKey={`reserve-${bottomPlayerId}`}
-                shuffleTick={reserveShuffleTick[bottomPlayerId]}
-                title={`${bottomPlayer.name}'s Reserve Zone (${bottomPlayer.reserveZone.length} cards)`}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* === COMPACT LANDSCAPE HAND DOCK (Actions unified in Right PersistentCardInspector — zero mat/hand overlap) === */}
-        <section className="yiny-hand-dock relative flex shrink-0 flex-col justify-end border-t border-amber-500/20 bg-gradient-to-t from-[#03050a] via-[#060912] to-[#0a0f1c]/95 px-2 pb-1">
-          {/* Responsive Overlapping Horizontal Hand Fan */}
-          <div
-            data-hand-anchor="bottom"
-            className="hand-scroll flex h-full items-end justify-center overflow-x-auto overflow-y-hidden px-2 pb-0.5 pt-2 [@media(max-height:480px)]:pt-1"
-          >
-            {bottomPlayer.hand.length === 0 ? (
-              <div className="flex h-[54px] w-full max-w-sm items-center justify-center rounded-lg border border-dashed border-slate-800 text-[11px] text-slate-600">
-                Hand is empty
-              </div>
-            ) : (
-              <div className="flex items-end">
-                {bottomPlayer.hand.map((inst, idx) => {
-                  const isLifted =
-                    inspected?.kind === 'HAND' &&
-                    inspected.instance.instanceId === inst.instanceId;
-                  const isIncomingFlight = hiddenFlightHandIds.includes(
-                    inst.instanceId,
-                  );
-                  const count = bottomPlayer.hand.length;
-                  const mid = (count - 1) / 2;
-                  const fanAngle = isLifted ? 0 : (idx - mid) * 1.8;
-                  const overlapCls =
-                    count >= 7
-                      ? '-ml-4 first:ml-0'
-                      : count >= 5
-                        ? '-ml-2.5 first:ml-0'
-                        : count >= 4
-                          ? '-ml-1 first:ml-0'
-                          : 'ml-1 first:ml-0';
-                  return (
-                    <div
-                      key={inst.instanceId}
-                      data-hand-instance-id={inst.instanceId}
-                      style={{
-                        transform: `rotate(${fanAngle}deg)`,
-                        zIndex: isLifted ? 30 : idx + 1,
                       }}
-                      className={`relative transition-all duration-200 ease-out motion-reduce:transition-none ${overlapCls} ${
-                        isIncomingFlight
-                          ? 'pointer-events-none opacity-0'
-                          : 'hand-card-enter'
-                      }`}
-                    >
-                      <CardTile
-                        cardId={inst.cardId}
-                        variant="hand"
-                        isLifted={isLifted}
-                        isSelected={isLifted}
-                        onMouseEnter={() =>
-                          setHoveredCard({
-                            kind: 'HAND',
-                            playerId: bottomPlayerId,
-                            instance: inst,
-                          })
-                        }
-                        onMouseLeave={() => setHoveredCard(null)}
-                        onClick={() => {
-                          setTargeting(null);
-                          if (isLifted && !drawerOpen) {
-                            clearSelection();
-                          } else {
-                            setInspected({
+                    />
+                  ) : (
+                    <div className="text-center">
+                      <div className="text-xs text-teal-400/50">✦</div>
+                      <div className="text-[7px] font-extrabold uppercase tracking-wider text-teal-300/60">
+                        Field
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex shrink-0 items-center gap-[4px] overflow-visible">
+                  {playerSlotOrder.map((slot) => {
+                    const zoneKey = `deploy-${bottomPlayerId}-${slot}`;
+                    const liveUnit = bottomPlayer.deploymentZones[slot];
+                    const ghost = ghostUnits[zoneKey];
+                    const useGhost = Boolean(
+                      ghost && (ghost.overrideLive || !liveUnit),
+                    );
+                    const unit = useGhost ? ghost!.unit : liveUnit;
+                    const stats = useGhost
+                      ? ghost!.stats
+                      : liveUnit
+                        ? getEffectiveStats(state, bottomPlayerId, slot)
+                        : null;
+                    const targetable = isDeploymentSlotTargetable(
+                      bottomPlayerId,
+                      slot,
+                    );
+                    const selectedTarget =
+                      targeting?.kind === 'PROMOTE_SACRIFICES' &&
+                      targeting.selectedSacrifices.includes(slot);
+                    const hasReadyActiveEffect = (() => {
+                      if (
+                        state.phase !== 'ACTION' ||
+                        !liveUnit ||
+                        !liveUnit.faceUp
+                      ) {
+                        return false;
+                      }
+                      const c = activeUniverse.getCardById(
+                        liveUnit.instance.cardId,
+                      );
+                      if (
+                        !c ||
+                        (c.category !== 'Special Unit' &&
+                          c.category !== 'Evolved Unit') ||
+                        c.subtype !== 'Active (Once per turn)'
+                      ) {
+                        return false;
+                      }
+                      const eff = getActiveUnitEffectTargets(
+                        state,
+                        bottomPlayerId,
+                        slot,
+                      );
+                      return Boolean(eff.canActivate ?? eff.eligible.length > 0);
+                    })();
+                    const canActNow =
+                      !isAiControlling &&
+                      !playbackQueueBusy &&
+                      state.winner === null &&
+                      state.pendingPrompt === null &&
+                      state.clash === null &&
+                      state.activePlayer === bottomPlayerId &&
+                      liveUnit !== null &&
+                      ((state.phase === 'COMBAT' &&
+                        liveUnit.faceUp &&
+                        liveUnit.stance === 'ATTACK' &&
+                        !liveUnit.hasAttackedThisTurn) ||
+                        (state.phase === 'ACTION' &&
+                          (((!liveUnit.faceUp || liveUnit.stance === 'DEFENSE') &&
+                            canSwitchStance(state, bottomPlayerId, slot)) ||
+                            hasReadyActiveEffect)));
+
+                    const isSlotSelected =
+                      inspected?.kind === 'DEPLOYMENT' &&
+                      inspected.playerId === bottomPlayerId &&
+                      inspected.slot === slot;
+
+                    return (
+                      <div
+                        key={`bot-deploy-${slot}`}
+                        data-zone-key={zoneKey}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeploymentSlotClick(bottomPlayerId, slot);
+                        }}
+                        className={`relative flex h-[146px] w-[146px] shrink-0 items-center justify-center overflow-visible rounded-md transition ${
+                          targetable
+                            ? 'zone-legal-pulse cursor-pointer border-2 bg-cyan-950/30'
+                            : 'stone-slot'
+                        }`}
+                      >
+                        {isSlotSelected &&
+                          floatingActions.length > 0 &&
+                          renderOnMatActionPills(
+                            floatingActions,
+                            'bottom-full left-1/2 mb-1.5 -translate-x-1/2',
+                          )}
+                        {unit ? (
+                          <CardTile
+                            cardId={unit.instance.cardId}
+                            variant="field"
+                            zoneKind="unit"
+                            faceUp={unit.faceUp}
+                            stance={unit.stance}
+                            stats={stats}
+                            hasRelic={(stats?.equippedRelicIds.length ?? 0) > 0}
+                            hasAttacked={unit.hasAttackedThisTurn}
+                            canActIndicator={canActNow}
+                            isTetherHighlighted={isUnitTetherHighlighted(
+                              bottomPlayerId,
+                              slot,
+                            )}
+                            isTargetable={targetable}
+                            isSelectedTarget={selectedTarget}
+                            clashLinkNumber={clashLinkByZone[zoneKey] ?? null}
+                            flipMode={
+                              flipState?.zoneKey === zoneKey
+                                ? flipState.mode
+                                : null
+                            }
+                            isLanding={landingZoneKeys.includes(zoneKey)}
+                            isFlightHidden={hiddenFlightZones.includes(zoneKey)}
+                            isHitShaking={hitShakeKey === zoneKey}
+                            lungeDirection={
+                              lungeState?.zoneKey === zoneKey
+                                ? lungeState.dir
+                                : null
+                            }
+                            isSelected={
+                              inspected?.kind === 'DEPLOYMENT' &&
+                              inspected.playerId === bottomPlayerId &&
+                              inspected.slot === slot
+                            }
+                            onMouseEnter={() =>
+                              setHoveredCard({
+                                kind: 'DEPLOYMENT',
+                                playerId: bottomPlayerId,
+                                slot,
+                              })
+                            }
+                            onMouseLeave={() => setHoveredCard(null)}
+                            onClick={() =>
+                              handleDeploymentSlotClick(bottomPlayerId, slot)
+                            }
+                          />
+                        ) : (
+                          <span className="text-[8px] font-bold uppercase tracking-[0.22em] text-amber-200/25">
+                            U{slot + 1}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="ml-[6px] shrink-0 overflow-visible">
+                  <CardStackSlot
+                    kind="fallen"
+                    count={bottomPlayer.fallenZone.length}
+                    topCardId={bottomFallenTopId}
+                    heightClass="h-[146px] w-[100px]"
+                    label="Discard"
+                    title={`Open ${bottomPlayer.name}'s Discard Zone`}
+                    zoneKey={`fallen-${bottomPlayerId}`}
+                    voidCount={bottomPlayer.voidZone.length}
+                    voidBadgeSide="left"
+                    voidBadgeKey={`void-${bottomPlayerId}`}
+                    onOpenZone={() =>
+                      setZoneBrowser({ zone: 'FALLEN', playerId: bottomPlayerId })
+                    }
+                    onOpenVoid={() =>
+                      setZoneBrowser({ zone: 'VOID', playerId: bottomPlayerId })
+                    }
+                  />
+                </div>
+              </div>
+
+              {/* === ROW 4: PLAYER BACKROW [100×146 Evo] [6px] [3× 146×146 S1, S2, S3] [6px] [100×146 Resv] === */}
+              <div className="yiny-mat-row relative z-10 mt-[4px] overflow-visible">
+                <div className="mr-[6px] shrink-0 overflow-visible">
+                  <CardStackSlot
+                    kind="evolution"
+                    count={bottomPlayer.evolutionZone.length}
+                    heightClass="h-[146px] w-[100px]"
+                    label="Evo"
+                    zoneKey={`evo-${bottomPlayerId}`}
+                    actionPillLabel={
+                      readyEvolveSpellInstanceId ? '♛ EVOLVE' : null
+                    }
+                    actionPillTone="gold"
+                    isActionReady={Boolean(readyEvolveSpellInstanceId)}
+                    onActionPillClick={
+                      readyEvolveSpellInstanceId
+                        ? () => handleStartSpell(readyEvolveSpellInstanceId)
+                        : undefined
+                    }
+                    title={`Open ${bottomPlayer.name}'s Evolution Zone`}
+                    onOpenZone={() =>
+                      setZoneBrowser({
+                        zone: 'EVOLUTION',
+                        playerId: bottomPlayerId,
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="flex shrink-0 items-center gap-[4px] overflow-visible">
+                  {playerSlotOrder.map((slot) => {
+                    const strat = bottomPlayer.strategyZones[slot];
+                    const targetable = isStrategySlotTargetable(
+                      bottomPlayerId,
+                      slot,
+                    );
+                    const zoneKey = `strat-${bottomPlayerId}-${slot}`;
+                    const isStratSelected =
+                      inspected?.kind === 'STRATEGY' &&
+                      inspected.playerId === bottomPlayerId &&
+                      inspected.slot === slot;
+                    return (
+                      <div
+                        key={`bot-strat-${slot}`}
+                        data-zone-key={zoneKey}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleStrategySlotClick(bottomPlayerId, slot);
+                        }}
+                        className={`relative flex h-[146px] w-[146px] shrink-0 items-center justify-center overflow-visible rounded-md transition ${
+                          targetable
+                            ? 'zone-legal-pulse cursor-pointer border-2 bg-cyan-950/30'
+                            : 'stone-slot'
+                        }`}
+                      >
+                        {isStratSelected &&
+                          strat &&
+                          !drawerOpen &&
+                          !targeting && (
+                            <div
+                              data-floating-actions="true"
+                              data-on-mat-pills="true"
+                              onClick={(e) => e.stopPropagation()}
+                              className="pointer-events-auto absolute bottom-full left-1/2 z-40 mb-1.5 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-xl border border-amber-400/55 bg-[#050811]/95 p-1 shadow-[0_10px_24px_rgba(0,0,0,0.95)] backdrop-blur-md"
+                            >
+                              {!strat.faceUp && (
+                                <span
+                                  className={`rounded-md border px-1.5 py-0.5 text-[7.5px] font-black uppercase tracking-wider ${
+                                    strat.setTurn >= state.turnNumber
+                                      ? 'border-slate-600 bg-slate-900 text-slate-300'
+                                      : 'border-pink-400/70 bg-pink-950/75 text-pink-200'
+                                  }`}
+                                >
+                                  {strat.setTurn >= state.turnNumber
+                                    ? '🔒 Locked'
+                                    : '❖ Live Trap'}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setDrawerOpen(true);
+                                }}
+                                className="inline-flex h-[24px] items-center gap-1 rounded-md border border-amber-400/65 bg-amber-950/80 px-2 text-[8px] font-black uppercase tracking-wider text-amber-100 hover:bg-amber-900/85"
+                              >
+                                <span>Details ↗</span>
+                              </button>
+                            </div>
+                          )}
+                        {strat ? (
+                          <CardTile
+                            cardId={strat.instance.cardId}
+                            variant="field"
+                            zoneKind="strategy"
+                            faceUp={strat.faceUp}
+                            isSameTurnLockedTrap={
+                              !strat.faceUp && strat.setTurn >= state.turnNumber
+                            }
+                            isTetherHighlighted={isStrategyTetherHighlighted(
+                              bottomPlayerId,
+                              slot,
+                            )}
+                            isTargetable={targetable}
+                            isLanding={landingZoneKeys.includes(zoneKey)}
+                            isFlightHidden={hiddenFlightZones.includes(zoneKey)}
+                            clashLinkNumber={clashLinkByZone[zoneKey] ?? null}
+                            isSelected={isStratSelected}
+                            onMouseEnter={() =>
+                              setHoveredCard({
+                                kind: 'STRATEGY',
+                                playerId: bottomPlayerId,
+                                slot,
+                              })
+                            }
+                            onMouseLeave={() => setHoveredCard(null)}
+                            onClick={() =>
+                              handleStrategySlotClick(bottomPlayerId, slot)
+                            }
+                          />
+                        ) : (
+                          <span className="text-[8px] font-bold uppercase tracking-[0.22em] text-amber-200/20">
+                            S{slot + 1}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="ml-[6px] shrink-0 overflow-visible">
+                  <CardStackSlot
+                    kind="reserve"
+                    count={bottomPlayer.reserveZone.length}
+                    heightClass="h-[146px] w-[100px]"
+                    label="Resv"
+                    zoneKey={`reserve-${bottomPlayerId}`}
+                    shuffleTick={reserveShuffleTick[bottomPlayerId]}
+                    actionPillLabel={canClickDrawReserve ? 'DRAW' : null}
+                    actionPillTone="cyan"
+                    isActionReady={canClickDrawReserve}
+                    onOpenZone={
+                      canClickDrawReserve
+                        ? () =>
+                            runAction({
+                              type: 'DRAW_CARD',
+                              playerId: state.activePlayer,
+                            })
+                        : undefined
+                    }
+                    title={
+                      canClickDrawReserve
+                        ? `Click to Draw Card (${bottomPlayer.reserveZone.length} left)`
+                        : `${bottomPlayer.name}'s Reserve Zone (${bottomPlayer.reserveZone.length} cards)`
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* === FLOATING 50% / 90% PLAYER HAND (100×146 px cards, click-through gaps, anchored on-mat pills) === */}
+            <div
+              data-floating-hand="bottom"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-[26] flex justify-center overflow-visible"
+            >
+              <div
+                data-hand-anchor="bottom"
+                className="pointer-events-none flex items-end justify-center overflow-visible"
+              >
+                {bottomPlayer.hand.length === 0 ? (
+                  <div className="h-[24px] w-[100px]" aria-hidden="true" />
+                ) : (
+                  bottomPlayer.hand.map((inst, idx) => {
+                    const isLifted =
+                      inspected?.kind === 'HAND' &&
+                      inspected.instance.instanceId === inst.instanceId;
+                    const isIncomingFlight = hiddenFlightHandIds.includes(
+                      inst.instanceId,
+                    );
+                    const count = bottomPlayer.hand.length;
+                    const pillAlignCls =
+                      count >= 6 && idx === 0
+                        ? 'bottom-full left-0 mb-[6px]'
+                        : count >= 6 && idx === count - 1
+                          ? 'bottom-full right-0 mb-[6px]'
+                          : 'bottom-full left-1/2 mb-[6px] -translate-x-1/2';
+                    return (
+                      <div
+                        key={inst.instanceId}
+                        data-hand-instance-id={inst.instanceId}
+                        data-hand-lifted={isLifted ? 'true' : undefined}
+                        style={{
+                          marginLeft: idx === 0 ? 0 : `${playerHandGapPx}px`,
+                          zIndex: isLifted ? 45 : idx + 1,
+                        }}
+                        className={`yiny-float-hand-bottom pointer-events-auto relative h-[146px] w-[100px] shrink-0 overflow-visible ${
+                          isIncomingFlight
+                            ? 'pointer-events-none opacity-0'
+                            : ''
+                        }`}
+                      >
+                        {isLifted &&
+                          floatingActions.length > 0 &&
+                          renderOnMatActionPills(floatingActions, pillAlignCls)}
+                        <CardTile
+                          cardId={inst.cardId}
+                          variant="hand"
+                          isLifted={isLifted}
+                          isSelected={isLifted}
+                          onMouseEnter={() =>
+                            setHoveredCard({
                               kind: 'HAND',
                               playerId: bottomPlayerId,
                               instance: inst,
-                            });
-                            setDrawerOpen(false);
+                            })
                           }
-                        }}
-                      />
-                    </div>
-                  );
-                })}
+                          onMouseLeave={() => setHoveredCard(null)}
+                          onClick={() => {
+                            setTargeting(null);
+                            if (isLifted && !drawerOpen) {
+                              clearSelection();
+                            } else {
+                              setInspected({
+                                kind: 'HAND',
+                                playerId: bottomPlayerId,
+                                instance: inst,
+                              });
+                              setDrawerOpen(false);
+                            }
+                          }}
+                        />
+                      </div>
+                    );
+                  })
+                )}
               </div>
-            )}
-          </div>
-        </section>
-      </main>
+            </div>
+          </main>
 
-      {/* =====================================================================
-          RIGHT COLUMN (26%): Always-Visible Persistent Card Inspector
-         ===================================================================== */}
-      <div
-        data-battle-col="right"
-        className="relative z-20 h-full min-h-0 min-w-0 overflow-hidden"
-      >
-        <PersistentCardInspector
-          state={state}
-          viewingPlayer={bottomPlayerId}
-          hovered={hoveredCard}
-          locked={inspected}
-          actions={floatingActions}
-          compact={isCompactHeight}
-          onOpenFullDrawer={() => setDrawerOpen(true)}
-          onClearLock={clearSelection}
-        />
+          {/* =================================================================
+              COLUMN 4 — PURE CARD INSPECTOR (388px) + ACTION LOG (332px) (256×720 px, x = 1024..1280)
+             ================================================================= */}
+          <aside
+            data-battle-col="right"
+            className="relative z-20 flex h-[720px] w-[256px] shrink-0 flex-col overflow-hidden border-l border-amber-500/20 bg-[#050811]"
+          >
+            {/* Top: Pure Fixed 28px Header + Fixed 360px Preview Frame (236×344 px card) = 388px */}
+            <PersistentCardInspector
+              state={state}
+              viewingPlayer={bottomPlayerId}
+              hovered={hoveredCard}
+              locked={inspected}
+              onOpenFullDrawer={() => setDrawerOpen(true)}
+              onClearLock={clearSelection}
+            />
+
+            {/* Bottom: Fixed 332px Action Log (26px header + 306px bounded scroll body) */}
+            <section
+              data-action-log-panel="true"
+              aria-label="Action Log"
+              className="flex h-[332px] w-full shrink-0 flex-col overflow-hidden bg-[#050811]"
+            >
+              <button
+                type="button"
+                onClick={() => setLogOpen(true)}
+                title="Expand full Battle Log"
+                className="flex h-[26px] w-full shrink-0 items-center justify-between border-b border-slate-800/90 bg-[#070b15] px-2.5 text-left transition hover:bg-slate-900/80"
+              >
+                <span className="text-[8.5px] font-black uppercase tracking-[0.16em] text-amber-300/90">
+                  Action Log
+                </span>
+                <span className="font-mono text-[8px] font-bold text-slate-400">
+                  {state.log.length} ↗
+                </span>
+              </button>
+              <div
+                ref={actionLogScrollRef}
+                data-action-log="true"
+                className="hand-scroll h-[306px] w-full space-y-1 overflow-y-auto px-2 py-1.5 text-[9px] leading-snug"
+              >
+                {recentLogEvents.length === 0 ? (
+                  <div className="py-4 text-center text-[9px] text-slate-600">
+                    Duel events appear here
+                  </div>
+                ) : (
+                  recentLogEvents.map((ev, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded border border-slate-800/75 bg-slate-900/55 px-1.5 py-1 text-slate-200"
+                    >
+                      <span className="mr-1 font-mono text-[7.5px] font-bold text-amber-400/85">
+                        T{ev.turn}
+                      </span>
+                      <span>{ev.message}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+          </aside>
+        </div>
       </div>
 
-      {/* === FULL INSPECT DRAWER (Opened via PersistentCardInspector's Details button or ZoneBrowser) === */}
+      {/* =====================================================================
+          ALL FIXED INSET-0 MODALS & DRAWERS (Mounted OUTSIDE transform: scale())
+         ===================================================================== */}
       {drawerOpen && (
         <CardInspectorDrawer
           state={state}
@@ -3379,7 +3739,7 @@ export function BattleApp() {
         onClose={() => setLogOpen(false)}
       />
 
-      {/* In-Battle Codex Overlay Modal (opened from ☰ Pause Menu) */}
+      {/* In-Battle Codex Overlay Modal */}
       {codexModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
           <div className="relative flex h-[90%] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-amber-400/50 bg-[#070b15] shadow-2xl">
@@ -3408,7 +3768,7 @@ export function BattleApp() {
           data-blind-discard-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
         >
-          <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,580px)] overflow-y-auto rounded-2xl border border-pink-400/70 bg-gradient-to-b from-slate-900 via-slate-950 to-black p-4 shadow-[0_0_35px_rgba(236,72,153,0.35)] [@media(max-height:480px)]:p-3">
+          <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,580px)] overflow-y-auto rounded-2xl border border-pink-400/70 bg-gradient-to-b from-slate-900 via-slate-950 to-black p-4 shadow-[0_0_35px_rgba(236,72,153,0.35)]">
             <p className="text-[10px] font-extrabold uppercase tracking-widest text-pink-300">
               ❖ Blind Discard Revealed
             </p>
@@ -3482,30 +3842,30 @@ export function BattleApp() {
         onUniverseSwitched={handleUniverseSwitched}
       />
 
-      {/* Victory / Rematch Overlay (waits cleanly for Event Presentation Queue + Lethal beat to finish) */}
+      {/* Victory / Rematch Overlay */}
       {state.winner !== null && !setupOpen && !playbackQueueBusy && (
         <div
           data-victory-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
         >
-          <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(90vw,500px)] overflow-y-auto rounded-2xl border border-amber-400/70 bg-gradient-to-b from-slate-900 via-slate-950 to-black p-6 text-center shadow-[0_0_50px_rgba(251,191,36,0.35)] [@media(max-height:480px)]:p-4">
-            <div className="text-3xl [@media(max-height:480px)]:text-2xl">🏆</div>
-            <p className="mt-2 text-xs font-bold uppercase tracking-widest text-amber-300 [@media(max-height:480px)]:mt-1">
+          <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(90vw,500px)] overflow-y-auto rounded-2xl border border-amber-400/70 bg-gradient-to-b from-slate-900 via-slate-950 to-black p-6 text-center shadow-[0_0_50px_rgba(251,191,36,0.35)]">
+            <div className="text-3xl">🏆</div>
+            <p className="mt-2 text-xs font-bold uppercase tracking-widest text-amber-300">
               {state.winReason === 'DECK_OUT'
                 ? 'Deck-Out Victory'
                 : 'Match Complete'}
             </p>
-            <h2 className="mt-1 text-xl font-black text-white [@media(max-height:480px)]:text-lg">
+            <h2 className="mt-1 text-xl font-black text-white">
               {state.winner === 'DRAW'
                 ? 'Draw Match'
                 : `${state.players[state.winner].name} Wins!`}
             </h2>
-            <div className="mt-3 flex justify-center gap-4 font-mono text-xs text-slate-300 [@media(max-height:480px)]:mt-2">
+            <div className="mt-3 flex justify-center gap-4 font-mono text-xs text-slate-300">
               <span>P1: {state.players[0].hp.toLocaleString()} HP</span>
               <span>•</span>
               <span>P2: {state.players[1].hp.toLocaleString()} HP</span>
             </div>
-            <div className="mt-5 flex flex-col gap-2 sm:flex-row [@media(max-height:480px)]:mt-3">
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
               <button
                 type="button"
                 onClick={handleQuickRematch}

@@ -46,7 +46,7 @@ export function ZoneBrowserModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88dvh] w-full max-w-[min(92vw,660px)] flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3"
+        className="flex max-h-[88dvh] w-full max-w-[min(92vw,660px)] flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 p-4 shadow-2xl"
       >
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-extrabold text-amber-200">
@@ -133,7 +133,7 @@ export function BattleLogDrawer({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88dvh] w-full max-w-[min(92vw,640px)] flex-col overflow-hidden rounded-2xl border border-amber-500/40 bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3"
+        className="flex max-h-[88dvh] w-full max-w-[min(92vw,640px)] flex-col overflow-hidden rounded-2xl border border-amber-500/40 bg-slate-950 p-4 shadow-2xl"
       >
         <div className="flex shrink-0 items-center justify-between">
           <h3 className="text-sm font-extrabold text-amber-200">

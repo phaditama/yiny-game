@@ -86,7 +86,7 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
         className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
       >
         <div
-          className={`hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,620px)] overflow-y-auto rounded-2xl border bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3 ${
+          className={`hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,620px)] overflow-y-auto rounded-2xl border bg-slate-950 p-4 shadow-2xl ${
             isOpponentBlind
               ? 'border-pink-400/70'
               : isOpponentRevealed
@@ -139,7 +139,7 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
               </div>
             </>
           ) : (
-            <div className="hand-scroll mt-3 grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 [@media(max-height:480px)]:max-h-40">
+            <div className="hand-scroll mt-3 grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
               {cardViews.map((view) => {
                 if (!view.cardId) return null;
                 const card = requireCardById(view.cardId);
@@ -209,14 +209,14 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
         data-prompt-modal="SELECT_RESERVE_CARD"
         className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
       >
-        <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,620px)] overflow-y-auto rounded-2xl border border-cyan-400/60 bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3">
+        <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,620px)] overflow-y-auto rounded-2xl border border-cyan-400/60 bg-slate-950 p-4 shadow-2xl">
           <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
             {prompt.sourceCardName ?? 'Riptide Stalker'} — Search Reserve
           </p>
           <h3 className="mt-1 text-base font-extrabold text-white">
             {player.name}: Add 1 Matching Card to Hand
           </h3>
-          <div className="hand-scroll mt-3 grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 [@media(max-height:480px)]:max-h-40">
+          <div className="hand-scroll mt-3 grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
             {eligible.map((inst) => {
               const card = requireCardById(inst.cardId);
               return (
@@ -276,7 +276,7 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
         data-prompt-modal="SELECT_ENEMY_UNIT"
         className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
       >
-        <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,600px)] overflow-y-auto rounded-2xl border border-amber-400/60 bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3">
+        <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,600px)] overflow-y-auto rounded-2xl border border-amber-400/60 bg-slate-950 p-4 shadow-2xl">
           <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
             {prompt.sourceCardName ?? 'Stonecall Shaman'} — Select Target
           </p>
@@ -322,7 +322,7 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
         data-prompt-modal="SELECT_ENEMY_SET_STRATEGY"
         className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
       >
-        <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,600px)] overflow-y-auto rounded-2xl border border-emerald-400/60 bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3">
+        <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,600px)] overflow-y-auto rounded-2xl border border-emerald-400/60 bg-slate-950 p-4 shadow-2xl">
           <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
             {prompt.sourceCardName ?? 'Tempest Herald'} — Backrow Target
           </p>
@@ -364,7 +364,7 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
         data-prompt-modal="SELECT_FALLEN_CARD"
         className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
       >
-        <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,620px)] overflow-y-auto rounded-2xl border border-violet-400/60 bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3">
+        <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,620px)] overflow-y-auto rounded-2xl border border-violet-400/60 bg-slate-950 p-4 shadow-2xl">
           <p className="text-[10px] font-bold uppercase tracking-wider text-violet-300">
             {prompt.sourceCardName ?? 'Effect'} — Discard Zone
           </p>
@@ -373,7 +373,7 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
               ? `${player.name}: Exile 1 Card from ${targetOwner.name}'s Discard Zone`
               : `${player.name}: Recover 1 Card from Discard Zone to Hand`}
           </h3>
-          <div className="hand-scroll mt-3 grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 [@media(max-height:480px)]:max-h-40">
+          <div className="hand-scroll mt-3 grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
             {eligible.map((inst) => {
               const card = requireCardById(inst.cardId);
               return (
@@ -492,7 +492,7 @@ export function EvolutionModal({
       data-prompt-modal="EVOLUTION"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
     >
-      <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,600px)] overflow-y-auto rounded-2xl border border-violet-400/70 bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3">
+      <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,600px)] overflow-y-auto rounded-2xl border border-violet-400/70 bg-slate-950 p-4 shadow-2xl">
         <p className="text-[10px] font-bold uppercase tracking-wider text-violet-300">
           Rite of Convergence — Evolve
         </p>
