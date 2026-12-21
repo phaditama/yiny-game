@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { affinityIndexToElement, isUnitCard } from '../../data';
 import { useUniverse } from '../context/UniverseContext';
-import { getUniverseFrameAccent } from '../styles';
+import { resolveOption2CardFrame } from '../styles';
 import { CardArtImage } from './CardArtImage';
 import { CompassSigil, ElementIcon, SubtypeIcon } from './CardIcons';
 
@@ -100,9 +100,11 @@ export function CardStackSlot({
       ? activeUniverse.getCardById(topCardId) ?? null
       : null;
 
-  const topFrameAccent = topCard
-    ? getUniverseFrameAccent(topCard.category, uniTheme)
-    : uniTheme.cardBackCrestTint;
+  const topFrame = topCard
+    ? resolveOption2CardFrame(topCard, uniTheme, activeUniverse.getAffinityColor)
+    : null;
+  const topFrameAccent = topFrame?.outerBorder ?? uniTheme.cardBackCrestTint;
+  const topInnerAccent = topFrame?.innerAccent ?? topFrameAccent;
   const topAffinityColor =
     topCard && isUnitCard(topCard)
       ? activeUniverse.getAffinityColor(topCard.affinityIndex)
@@ -142,23 +144,32 @@ export function CardStackSlot({
           0
         </span>
       </div>
-    ) : topCard ? (
-      /* Top Discard Zone Card styled as a miniature Duel Links framed card */
+    ) : topCard && topFrame ? (
+      /* Top Discard Zone Card styled with Option 2 framing */
       <div
         style={{
           boxShadow: stackShadow,
-          borderColor: topFrameAccent,
-          background: `linear-gradient(180deg, ${topFrameAccent}44 0%, ${uniTheme.baseMatTint} 44%, #060913 100%)`,
+          borderColor: topFrame.outerBorder,
+          background: topFrame.background,
         }}
-        className="relative flex h-[92%] w-[92%] flex-col justify-between overflow-hidden rounded-[5px] border p-[3px] text-left"
+        className="relative flex h-[92%] w-[92%] flex-col justify-between overflow-hidden rounded-[5px] border-[1.5px] p-[3px] text-left"
       >
+        {(topFrame.tier === 'EVOLVED' ||
+          topFrame.tier === 'SPECIAL' ||
+          topFrame.tier === 'FIELD') && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-[2px] z-[5] rounded-[3px] border"
+            style={{ borderColor: `${topInnerAccent}88` }}
+          />
+        )}
         <span className="relative z-10 rounded-[2px] bg-slate-950/85 px-1 py-[0.5px] text-[5.5px] font-black uppercase tracking-wider text-amber-200/90">
           {label}
         </span>
         <div
           className="relative my-[2px] flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-[2.5px] border"
           style={{
-            borderColor: `${topFrameAccent}77`,
+            borderColor: `${topInnerAccent}88`,
             background: `radial-gradient(circle at center, ${topAffinityColor}34 0%, #050812 90%)`,
           }}
         >
@@ -179,7 +190,7 @@ export function CardStackSlot({
           )}
           <CardArtImage imagePath={topCard.imagePath} alt={topCard.name} />
         </div>
-        <div className="relative z-10 truncate rounded-[2px] bg-slate-950/90 px-1 py-[0.5px] text-[6px] font-extrabold leading-tight text-slate-100">
+        <div className="yiny-compact-hide relative z-10 truncate rounded-[2px] bg-slate-950/90 px-1 py-[0.5px] text-[6px] font-extrabold leading-tight text-slate-100">
           {topCard.name}
         </div>
       </div>

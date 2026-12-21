@@ -12,9 +12,10 @@ export function PwaUpdateToast() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-0 bottom-3 z-50 mx-auto flex w-fit max-w-[390px] items-center gap-2 rounded-full border border-amber-400/75 bg-[#0b101d]/95 px-3 py-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.85)] backdrop-blur-md"
+      className="fixed bottom-3 left-3 z-50 flex w-fit max-w-[min(90vw,340px)] items-center gap-2 rounded-full border border-amber-400/75 bg-[#0b101d]/95 px-3 py-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.85)] backdrop-blur-md"
       style={{
         marginBottom: 'env(safe-area-inset-bottom, 0px)',
+        marginLeft: 'env(safe-area-inset-left, 0px)',
       }}
     >
       <button

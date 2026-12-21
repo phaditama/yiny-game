@@ -62,8 +62,11 @@ export function CombatPreviewModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm">
-      <div className="w-full max-w-[390px] rounded-2xl border border-amber-400/55 bg-gradient-to-b from-[#111727] via-[#090d17] to-[#05070e] p-4 shadow-[0_0_45px_rgba(0,0,0,0.9)]">
+    <div
+      data-combat-preview-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm"
+    >
+      <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(90vw,540px)] overflow-y-auto rounded-2xl border border-amber-400/55 bg-gradient-to-b from-[#111727] via-[#090d17] to-[#05070e] p-4 shadow-[0_0_45px_rgba(0,0,0,0.9)] [@media(max-height:480px)]:p-3">
         <div className="text-center">
           <span
             className={`inline-flex items-center gap-1 rounded-full border px-3 py-0.5 text-[10px] font-black uppercase tracking-wider ${

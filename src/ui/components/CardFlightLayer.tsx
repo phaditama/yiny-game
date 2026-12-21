@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react';
 import { affinityIndexToElement, isUnitCard } from '../../data';
 import { useUniverse } from '../context/UniverseContext';
-import { getUniverseFrameAccent } from '../styles';
+import { resolveOption2CardFrame } from '../styles';
 import { CardArtImage } from './CardArtImage';
 import { CompassSigil, ElementIcon, LevelCrest, SubtypeIcon } from './CardIcons';
 
@@ -179,13 +179,17 @@ function FlightCardFace({
   }
 
   const { theme: uniTheme } = activeUniverse;
-  const frameAccent = getUniverseFrameAccent(card.category, uniTheme);
+  const frame = resolveOption2CardFrame(
+    card,
+    uniTheme,
+    activeUniverse.getAffinityColor,
+  );
   const elLabel = isUnitCard(card)
     ? affinityIndexToElement(card.affinityIndex)
     : null;
   const affinityColor = isUnitCard(card)
     ? activeUniverse.getAffinityColor(card.affinityIndex)
-    : frameAccent;
+    : frame.outerBorder;
 
   const extraShadow =
     trailTone === 'violet'
@@ -201,19 +205,28 @@ function FlightCardFace({
   return (
     <div
       style={{
-        borderColor: frameAccent,
-        background: `linear-gradient(180deg, ${frameAccent}52 0%, ${uniTheme.baseMatTint} 45%, #060913 100%)`,
-        boxShadow: `0 10px 24px rgba(0,0,0,0.88), 0 0 12px ${frameAccent}44${extraShadow}`,
+        borderColor: frame.outerBorder,
+        background: frame.background,
+        boxShadow: `${frame.boxShadow}${extraShadow}`,
       }}
-      className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-[5px] border p-[3px] text-left"
+      className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-[5px] border-[1.5px] p-[3px] text-left"
     >
+      {(frame.tier === 'EVOLVED' ||
+        frame.tier === 'SPECIAL' ||
+        frame.tier === 'FIELD') && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-[2px] z-[5] rounded-[3px] border"
+          style={{ borderColor: `${frame.innerAccent}88` }}
+        />
+      )}
       <div className="relative z-10 flex items-center justify-between gap-0.5">
         {isUnitCard(card) ? (
           <LevelCrest level={card.level} compact />
         ) : (
           <span
             className="truncate rounded bg-slate-950/85 px-1 text-[5.5px] font-black uppercase tracking-wider"
-            style={{ color: frameAccent }}
+            style={{ color: frame.outerBorder }}
           >
             {activeUniverse.formatCategory(card.category)}
           </span>
@@ -230,7 +243,7 @@ function FlightCardFace({
             <ElementIcon element={elLabel} className="h-2 w-2" />
           </span>
         ) : (
-          <span style={{ color: frameAccent }}>
+          <span style={{ color: frame.innerAccent }}>
             <SubtypeIcon
               category={card.category}
               subtype={card.subtype}
@@ -243,7 +256,7 @@ function FlightCardFace({
       <div
         className="relative my-[2px] flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-[3px] border"
         style={{
-          borderColor: `${frameAccent}85`,
+          borderColor: `${frame.innerAccent}85`,
           background: `radial-gradient(circle at center, ${affinityColor}34 0%, #050812 90%)`,
         }}
       >
@@ -254,7 +267,7 @@ function FlightCardFace({
             style={{ color: affinityColor }}
           />
         ) : (
-          <span style={{ color: frameAccent }}>
+          <span style={{ color: frame.outerBorder }}>
             <SubtypeIcon
               category={card.category}
               subtype={card.subtype}
@@ -278,6 +291,10 @@ export function CardFlightLayer({ containerRef, flights }: CardFlightLayerProps)
   const [coords, setCoords] = useState<
     Record<number, { from: Point; to: Point; center: Point }>
   >({});
+  const [flightCardSize, setFlightCardSize] = useState<{ w: number; h: number }>({
+    w: 62,
+    h: 78,
+  });
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -288,7 +305,25 @@ export function CardFlightLayer({ containerRef, flights }: CardFlightLayerProps)
 
     const compute = () => {
       const cRect = container.getBoundingClientRect();
-      const center: Point = { x: cRect.width / 2, y: cRect.height * 0.44 };
+      const matEl = container.querySelector('.playmat-surface');
+      const mRect = matEl?.getBoundingClientRect();
+      const center: Point = mRect
+        ? {
+            x: mRect.left + mRect.width / 2 - cRect.left,
+            y: mRect.top + mRect.height / 2 - cRect.top,
+          }
+        : { x: cRect.width / 2, y: cRect.height * 0.44 };
+
+      const sampleSlot = container.querySelector('[data-zone-key^="deploy-"]');
+      if (sampleSlot) {
+        const sr = sampleSlot.getBoundingClientRect();
+        if (sr.width >= 36 && sr.height >= 44) {
+          const w = Math.max(46, Math.min(136, Math.round(sr.width * 0.92)));
+          const h = Math.max(58, Math.min(170, Math.round(sr.height * 0.92)));
+          setFlightCardSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+        }
+      }
+
       const next: Record<number, { from: Point; to: Point; center: Point }> = {};
       for (const f of flights) {
         const from = measureAnchor(container, f.from);
@@ -302,7 +337,19 @@ export function CardFlightLayer({ containerRef, flights }: CardFlightLayerProps)
 
     compute();
     const rafId = requestAnimationFrame(compute);
-    return () => cancelAnimationFrame(rafId);
+    window.addEventListener('resize', compute);
+    window.addEventListener('orientationchange', compute);
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => compute());
+      observer.observe(container);
+    }
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', compute);
+      window.removeEventListener('orientationchange', compute);
+      observer?.disconnect();
+    };
   }, [containerRef, flights]);
 
   if (flights.length === 0) return null;
@@ -487,8 +534,12 @@ export function CardFlightLayer({ containerRef, flights }: CardFlightLayerProps)
             key={f.id}
             data-flight-style={f.style}
             data-flight-face={showBackOnly ? 'back' : f.faceMode.toLowerCase()}
-            style={cssVars}
-            className={`pointer-events-none absolute left-0 top-0 h-[78px] w-[62px] will-change-transform ${animClass}`}
+            style={{
+              ...cssVars,
+              width: `${flightCardSize.w}px`,
+              height: `${flightCardSize.h}px`,
+            }}
+            className={`pointer-events-none absolute left-0 top-0 will-change-transform ${animClass}`}
           >
             {showBackOnly ? (
               <FlightCardBack

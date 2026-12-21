@@ -301,9 +301,18 @@ export function ThemeTab({
 
         {/* 6 Card Frame Accents */}
         <section className="rounded-xl border border-amber-500/25 bg-[#0a0e1a] p-4 shadow-lg">
-          <h3 className="mb-2.5 text-xs font-black uppercase tracking-wider text-amber-300">
-            6 Card Frame Accents
-          </h3>
+          <div className="mb-2.5">
+            <h3 className="text-xs font-black uppercase tracking-wider text-amber-300">
+              6 Card Frame Accents (Option 2 Framing)
+            </h3>
+            <p className="mt-0.5 text-[11px] leading-snug text-slate-400">
+              Under <strong className="text-amber-200">Option 2</strong>, <strong className="text-slate-200">Spell</strong>,{' '}
+              <strong className="text-slate-200">Field</strong> (Teal-Gold), and{' '}
+              <strong className="text-slate-200">Trap</strong> (Rose-Pink) outer borders read from{' '}
+              <code className="text-amber-200">theme.json</code> below, while Unit outer borders are driven live by the 4{' '}
+              <code className="text-amber-200">glossary.json</code> Affinity colors + Normal / Special / Evolved ornamentation.
+            </p>
+          </div>
           <div className="grid grid-cols-2 gap-2">
             {FRAME_ACCENT_KEYS.map(({ key, label }) => (
               <ColorField
@@ -326,8 +335,8 @@ export function ThemeTab({
             Affinity Colors &amp; Field Aura Terrain Tints
           </h3>
           <p className="mt-0.5 text-xs text-slate-400">
-            Affinity colors sync directly with <code className="text-amber-200">glossary.json</code>
-            ; terrain tints wash edge-to-edge when a Field card activates.
+            Synced two-way with <code className="text-amber-200">glossary.json</code> — these 4 hex tokens drive{' '}
+            <strong className="text-slate-200">Option 2 Unit outer borders</strong> in both live battle and Studio previews (remember to save Glossary too if modified). Terrain tints wash edge-to-edge when a Field card activates.
           </p>
 
           <div className="mt-3 space-y-2">
@@ -583,13 +592,13 @@ export function ThemeTab({
                 borderAccent={theme.borderAccent}
               />
               <PreviewMiniUnitSlot
-                zoneTitle="Unit Zone (Attack Stance)"
+                zoneTitle="Unit Zone (Special Attack Stance)"
                 name="Pyre Tactician"
                 level={5}
+                tier="SPECIAL"
                 affinityIndex={1}
                 affinityColor={glossary.affinities[1].color}
                 affinityLabel={glossary.affinities[1].label}
-                frameAccent={theme.frameAccents.specialUnit}
                 borderAccent={theme.borderAccent}
                 baseMatTint={theme.baseMatTint}
                 atk={1700}
@@ -659,10 +668,10 @@ export function ThemeTab({
                 zoneTitle="Unit Zone (Evolved Attack Stance)"
                 name="Tidebreaker"
                 level={8}
+                tier="EVOLVED"
                 affinityIndex={0}
                 affinityColor={glossary.affinities[0].color}
                 affinityLabel={glossary.affinities[0].label}
-                frameAccent={theme.frameAccents.evolvedUnit}
                 borderAccent={theme.borderAccent}
                 baseMatTint={theme.baseMatTint}
                 atk={2500}
@@ -672,13 +681,13 @@ export function ThemeTab({
                 hasRelic
               />
               <PreviewMiniUnitSlot
-                zoneTitle="Unit Zone (Defense Stance)"
+                zoneTitle="Unit Zone (Normal Defense Stance)"
                 name="Stoneguard"
                 level={4}
+                tier="NORMAL"
                 affinityIndex={3}
                 affinityColor={glossary.affinities[3].color}
                 affinityLabel={glossary.affinities[3].label}
-                frameAccent={theme.frameAccents.normalUnit}
                 borderAccent={theme.borderAccent}
                 baseMatTint={theme.baseMatTint}
                 atk={1100}
@@ -911,6 +920,7 @@ function PreviewMiniStrategySlot({
   baseMatTint: string;
   glowColor?: string;
 }) {
+  const isField = category === 'Divine Intervention';
   return (
     <div
       title={`${zoneTitle}: ${name}`}
@@ -918,25 +928,37 @@ function PreviewMiniStrategySlot({
       style={{ borderColor: `${borderAccent}55` }}
     >
       <div
-        className="relative flex h-[92%] w-[92%] flex-col justify-between overflow-hidden rounded-[5px] border p-1 shadow-[0_4px_10px_rgba(0,0,0,0.75)]"
+        data-studio-mat-tier={isField ? 'FIELD' : category === 'Trap Card' ? 'TRAP' : 'SPELL'}
+        className="relative flex h-[92%] w-[92%] flex-col justify-between overflow-hidden rounded-[5px] border-[1.5px] p-1 shadow-[0_4px_10px_rgba(0,0,0,0.75)]"
         style={{
           borderColor: frameAccent,
-          background: `linear-gradient(180deg, ${frameAccent}48 0%, ${baseMatTint} 44%, #060913 100%)`,
-          boxShadow: glowColor
-            ? `0 0 12px ${glowColor}55, 0 4px 10px rgba(0,0,0,0.75)`
-            : undefined,
+          background: isField
+            ? `linear-gradient(165deg, ${frameAccent}52 0%, rgba(229,192,123,0.18) 38%, ${baseMatTint} 60%, #050a0d 100%)`
+            : `linear-gradient(180deg, ${frameAccent}48 0%, ${baseMatTint} 44%, #060913 100%)`,
+          boxShadow: isField
+            ? `inset 0 0 0 1px rgba(229,192,123,0.6), 0 0 12px ${glowColor ?? frameAccent}55, 0 4px 10px rgba(0,0,0,0.75)`
+            : glowColor
+              ? `0 0 12px ${glowColor}55, 0 4px 10px rgba(0,0,0,0.75)`
+              : undefined,
         }}
       >
+        {isField && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-[2px] z-[5] rounded-[3px] border"
+            style={{ borderColor: 'rgba(229,192,123,0.72)' }}
+          />
+        )}
         {/* Top strip */}
-        <div className="flex items-center justify-between gap-0.5 rounded-[2px] bg-slate-950/85 px-1 py-[1px]">
+        <div className="relative z-10 flex items-center justify-between gap-0.5 rounded-[2px] bg-slate-950/85 px-1 py-[1px]">
           <span className="truncate text-[6px] font-extrabold text-slate-100">{name}</span>
         </div>
 
         {/* Art window */}
         <div
-          className="my-0.5 flex flex-1 items-center justify-center rounded-[3px] border"
+          className="relative z-10 my-0.5 flex flex-1 items-center justify-center rounded-[3px] border"
           style={{
-            borderColor: `${frameAccent}88`,
+            borderColor: isField ? 'rgba(229,192,123,0.7)' : `${frameAccent}88`,
             background: `radial-gradient(circle at center, ${glowColor ?? frameAccent}38, #060913 92%)`,
           }}
         >
@@ -947,7 +969,7 @@ function PreviewMiniStrategySlot({
 
         {/* Bottom subtype badge */}
         <div
-          className="truncate rounded-[2px] bg-slate-950/90 px-1 py-[1px] text-center text-[5.5px] font-black uppercase tracking-wider"
+          className="relative z-10 truncate rounded-[2px] bg-slate-950/90 px-1 py-[1px] text-center text-[5.5px] font-black uppercase tracking-wider"
           style={{ color: frameAccent }}
         >
           {badge}
@@ -961,10 +983,10 @@ function PreviewMiniUnitSlot({
   zoneTitle,
   name,
   level,
+  tier,
   affinityIndex,
   affinityColor,
   affinityLabel,
-  frameAccent,
   borderAccent,
   baseMatTint,
   atk,
@@ -976,10 +998,10 @@ function PreviewMiniUnitSlot({
   zoneTitle: string;
   name: string;
   level: number;
+  tier: 'NORMAL' | 'SPECIAL' | 'EVOLVED';
   affinityIndex: AffinityIndex;
   affinityColor: string;
   affinityLabel: string;
-  frameAccent: string;
   borderAccent: string;
   baseMatTint: string;
   atk: number;
@@ -990,6 +1012,13 @@ function PreviewMiniUnitSlot({
 }) {
   const legacyEl = affinityIndexToElement(affinityIndex);
   const isDef = stance === 'DEFENSE';
+  const fireWarmAccent = affinityIndex === 1 ? '#f59e0b' : affinityColor;
+  const innerAccent =
+    tier === 'EVOLVED'
+      ? '#e5c07b'
+      : tier === 'SPECIAL'
+        ? fireWarmAccent
+        : `${affinityColor}90`;
 
   return (
     <div
@@ -998,19 +1027,69 @@ function PreviewMiniUnitSlot({
       style={{ borderColor: `${borderAccent}55` }}
     >
       <div
-        className={`relative flex flex-col justify-between overflow-visible rounded-[5px] border shadow-[0_4px_10px_rgba(0,0,0,0.8)] ${
+        data-studio-mat-tier={tier}
+        className={`relative flex flex-col justify-between overflow-visible rounded-[5px] border-[1.5px] shadow-[0_4px_10px_rgba(0,0,0,0.8)] ${
           isDef ? 'h-[66%] w-[94%] px-1 pb-2 pt-0.5' : 'h-[92%] w-[92%] px-1 pb-2 pt-0.5'
         }`}
         style={{
-          borderColor: frameAccent,
-          background: isDef
-            ? `linear-gradient(90deg, ${frameAccent}44 0%, ${baseMatTint} 48%, #060913 100%)`
-            : `linear-gradient(180deg, ${frameAccent}4c 0%, ${baseMatTint} 44%, #060913 100%)`,
-          boxShadow: `0 0 10px ${frameAccent}33, 0 4px 10px rgba(0,0,0,0.8)`,
+          borderColor: affinityColor,
+          background:
+            tier === 'EVOLVED'
+              ? `linear-gradient(165deg, ${affinityColor}52 0%, rgba(229,192,123,0.18) 30%, ${baseMatTint} 54%, #060913 100%)`
+              : tier === 'SPECIAL'
+                ? `linear-gradient(180deg, ${affinityColor}4c 0%, ${fireWarmAccent}1c 34%, ${baseMatTint} 54%, #060913 100%)`
+                : isDef
+                  ? `linear-gradient(90deg, ${affinityColor}30 0%, #101522 48%, #060913 100%)`
+                  : `linear-gradient(180deg, ${affinityColor}30 0%, #101522 44%, #060913 100%)`,
+          boxShadow:
+            tier === 'EVOLVED'
+              ? `0 0 0 1px rgba(226,232,240,0.45), 0 0 12px ${affinityColor}48, 0 4px 10px rgba(0,0,0,0.85)`
+              : tier === 'SPECIAL'
+                ? `inset 0 0 0 1px ${fireWarmAccent}66, 0 0 10px ${affinityColor}38, 0 4px 10px rgba(0,0,0,0.82)`
+                : `0 4px 10px rgba(0,0,0,0.8)`,
         }}
       >
+        {/* Option 2 Tier Ornamentation */}
+        {tier === 'SPECIAL' && (
+          <>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-[2px] z-[5] rounded-[3px] border"
+              style={{ borderColor: `${innerAccent}88` }}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[2px] top-[2px] z-[6] h-1.5 w-1.5 border-l-2 border-t-2"
+              style={{ borderColor: innerAccent }}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-[2px] top-[2px] z-[6] h-1.5 w-1.5 border-r-2 border-t-2"
+              style={{ borderColor: innerAccent }}
+            />
+          </>
+        )}
+        {tier === 'EVOLVED' && (
+          <>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-[2px] z-[5] rounded-[3px] border"
+              style={{
+                borderColor: '#e5c07b',
+                boxShadow: 'inset 0 0 0 1px rgba(226,232,240,0.45)',
+              }}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-0.5 -top-0.5 z-20 flex h-2.5 w-2.5 items-center justify-center rounded-sm border border-amber-200/80 bg-slate-950/90 text-[6px] font-black leading-none text-amber-200 shadow"
+            >
+              ♛
+            </span>
+          </>
+        )}
+
         {/* Top strip: Level Crest + Name + Affinity Medallion */}
-        <div className="flex items-center justify-between gap-0.5">
+        <div className="relative z-10 flex items-center justify-between gap-0.5">
           <LevelCrest level={level} compact />
           <span className="min-w-0 flex-1 truncate text-[6px] font-extrabold leading-none text-slate-50">
             {name}
@@ -1030,9 +1109,9 @@ function PreviewMiniUnitSlot({
 
         {/* Clean miniature art window */}
         <div
-          className="relative my-0.5 flex flex-1 items-center justify-center overflow-hidden rounded-[3px] border"
+          className="relative z-10 my-0.5 flex flex-1 items-center justify-center overflow-hidden rounded-[3px] border"
           style={{
-            borderColor: `${frameAccent}77`,
+            borderColor: `${innerAccent}88`,
             background: `radial-gradient(circle at center, ${affinityColor}30 0%, #050812 90%)`,
           }}
         >

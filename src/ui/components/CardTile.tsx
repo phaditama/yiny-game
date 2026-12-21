@@ -2,7 +2,7 @@ import { affinityIndexToElement, isUnitCard } from '../../data';
 import type { EffectiveUnitStats, ElementalOutcome, Stance } from '../../engine';
 import { playSfx } from '../audio/sfx';
 import { useUniverse } from '../context/UniverseContext';
-import { getUniverseFrameAccent } from '../styles';
+import { resolveOption2CardFrame } from '../styles';
 import { CardArtImage } from './CardArtImage';
 import {
   CompassSigil,
@@ -41,6 +41,8 @@ export interface CardTileProps {
   isHitShaking?: boolean;
   lungeDirection?: 'up' | 'down' | null;
   onClick?: () => void;
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
 }
 
 function shortKeywordLabel(subtype: string | null): string | null {
@@ -74,6 +76,8 @@ export function CardTile({
   isHitShaking = false,
   lungeDirection = null,
   onClick,
+  onMouseEnter,
+  onMouseLeave,
 }: CardTileProps) {
   const { activeUniverse } = useUniverse();
   const card = activeUniverse.requireCardById(cardId);
@@ -87,7 +91,11 @@ export function CardTile({
         ? 'unit'
         : 'strategy');
 
-  const frameAccent = getUniverseFrameAccent(card.category, uniTheme);
+  const frame = resolveOption2CardFrame(
+    card,
+    uniTheme,
+    activeUniverse.getAffinityColor,
+  );
   const baseMatTint = uniTheme.baseMatTint;
   const cardBackTint = uniTheme.cardBackCrestTint;
 
@@ -118,9 +126,65 @@ export function CardTile({
           ? 'card-force-conceal'
           : '';
 
+  const renderTierOrnament = (compactField: boolean) => {
+    if (frame.tier === 'SPECIAL') {
+      return (
+        <>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-[2px] z-[5] rounded-[3.5px] border"
+            style={{ borderColor: `${frame.innerAccent}88` }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[2px] top-[2px] z-[6] h-1.5 w-1.5 border-l-2 border-t-2"
+            style={{ borderColor: frame.innerAccent }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-[2px] top-[2px] z-[6] h-1.5 w-1.5 border-r-2 border-t-2"
+            style={{ borderColor: frame.innerAccent }}
+          />
+        </>
+      );
+    }
+    if (frame.tier === 'EVOLVED') {
+      return (
+        <>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-[2px] z-[5] rounded-[3.5px] border"
+            style={{
+              borderColor: '#e5c07b',
+              boxShadow: 'inset 0 0 0 1px rgba(226,232,240,0.45)',
+            }}
+          />
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute right-0.5 top-0.5 z-20 flex items-center justify-center rounded-sm border border-amber-200/80 bg-slate-950/90 font-black leading-none text-amber-200 shadow ${
+              compactField ? 'h-2.5 w-2.5 text-[6px]' : 'h-3.5 w-3.5 text-[8px]'
+            }`}
+          >
+            ♛
+          </span>
+        </>
+      );
+    }
+    if (frame.tier === 'FIELD') {
+      return (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-[2px] z-[5] rounded-[3.5px] border"
+          style={{ borderColor: 'rgba(229,192,123,0.72)' }}
+        />
+      );
+    }
+    return null;
+  };
+
   const renderClashBadge = () =>
     clashLinkNumber ? (
-      <span className="clash-ring-pulse pointer-events-none absolute -left-1.5 -top-1.5 z-30 flex h-5 items-center gap-0.5 rounded-full border-2 border-amber-300 bg-gradient-to-br from-fuchsia-700 to-purple-950 px-1 font-mono text-[8px] font-black uppercase tracking-tight text-amber-100 shadow-[0_0_12px_rgba(232,121,249,0.85)]">
+      <span className="clash-ring-pulse pointer-events-none absolute -left-1.5 -top-1.5 z-30 flex h-5 items-center gap-0.5 rounded-full border-2 border-amber-300 bg-gradient-to-br from-pink-700 to-purple-950 px-1 font-mono text-[8px] font-black uppercase tracking-tight text-amber-100 shadow-[0_0_12px_rgba(236,72,153,0.85)]">
         C{clashLinkNumber}
       </span>
     ) : null;
@@ -131,22 +195,26 @@ export function CardTile({
       matchupBadge === 'BREAK'
         ? {
             label: 'BREAK +300 • PIERCE',
+            shortLabel: 'BREAK',
             cls: 'border-amber-300 bg-gradient-to-r from-rose-700 via-orange-600 to-amber-600 text-white shadow-[0_0_14px_rgba(249,115,22,0.8)]',
           }
         : matchupBadge === 'FORTIFY'
           ? {
               label: 'FORTIFY +500 DEF',
+              shortLabel: 'FORTIFY',
               cls: 'border-cyan-200 bg-gradient-to-r from-cyan-800 to-slate-800 text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.75)]',
             }
           : {
               label: 'OPEN FLANK',
+              shortLabel: 'FLANK',
               cls: 'border-amber-300 bg-gradient-to-r from-amber-700 to-yellow-700 text-amber-50 shadow-[0_0_12px_rgba(245,158,11,0.7)]',
             };
     return (
       <span
         className={`pointer-events-none absolute -top-2.5 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[6px] font-black uppercase tracking-wider ${cfg.cls}`}
       >
-        {cfg.label}
+        <span className="yiny-compact-hide">{cfg.label}</span>
+        <span className="hidden [@media(max-height:480px)]:inline">{cfg.shortLabel}</span>
       </span>
     );
   };
@@ -164,8 +232,13 @@ export function CardTile({
     }
   };
 
+  const keywordPill =
+    card.category === 'Special Unit' || card.category === 'Evolved Unit'
+      ? shortKeywordLabel(activeUniverse.formatSubtype(card.category, card.subtype))
+      : null;
+
   // =========================================================================
-  // FIELD MODE — Duel Links-style miniature framed YINY cards inside 5×2 slots
+  // FIELD MODE — Miniature Option 2 framed YINY cards inside flat 5×2 slots
   // =========================================================================
   if (variant === 'field') {
     // 1. Face-Down Concealed Unit (Horizontal obsidian card back, fits cleanly inside aspect-[4/5])
@@ -176,6 +249,8 @@ export function CardTile({
           data-sfx="custom"
           data-card-interactive="true"
           onClick={handleButtonClick}
+          onMouseEnter={onMouseEnter}
+          onMouseLeave={onMouseLeave}
           style={{
             borderColor: `${cardBackTint}b8`,
             background: `linear-gradient(145deg, ${baseMatTint}, #0a0d17 62%, #04060c)`,
@@ -211,6 +286,8 @@ export function CardTile({
           data-sfx="custom"
           data-card-interactive="true"
           onClick={handleButtonClick}
+          onMouseEnter={onMouseEnter}
+          onMouseLeave={onMouseLeave}
           style={{
             borderColor: `${cardBackTint}b8`,
             background: `linear-gradient(160deg, ${baseMatTint}, #0b0915 62%, #05040a)`,
@@ -270,7 +347,7 @@ export function CardTile({
       : null;
     const affinityColor = isUnitCard(card)
       ? activeUniverse.getAffinityColor(card.affinityIndex)
-      : frameAccent;
+      : frame.outerBorder;
 
     // 3 & 4. Unified Field Unit — Face-Up ATTACK (0°) & DEFENSE (-90° scaled)
     // Shares one DOM tree so STANCE_SWITCHED animates smoothly (~240ms) while keeping the stat pill upright.
@@ -282,23 +359,28 @@ export function CardTile({
           data-sfx="custom"
           data-card-interactive="true"
           data-unit-stance={stance}
+          data-frame-tier={frame.tier}
           onClick={handleButtonClick}
+          onMouseEnter={onMouseEnter}
+          onMouseLeave={onMouseLeave}
           className={`relative flex h-full w-full cursor-pointer items-center justify-center overflow-visible rounded-md transition active:brightness-115 ${
             !isDefense && hasAttacked ? 'opacity-75 saturate-75' : ''
           } ${motionClass}`}
         >
-          {/* Unified Miniature Framed Card (smoothly rotates 0deg <-> -90deg & scales to fit aspect-[4/5]) */}
+          {/* Unified Miniature Option 2 Framed Card (smoothly rotates 0deg <-> -90deg & scales to fit aspect-[4/5]) */}
           <div
             style={{
-              borderColor: frameAccent,
-              background: `linear-gradient(180deg, ${frameAccent}4c 0%, ${baseMatTint} 44%, #060913 100%)`,
-              boxShadow: `0 0 10px ${frameAccent}30, 0 4px 10px rgba(0,0,0,0.82)`,
+              borderColor: frame.outerBorder,
+              background: frame.background,
+              boxShadow: frame.boxShadow,
               transform: isDefense
                 ? 'translateY(-3px) rotate(-90deg) scale(0.71)'
                 : 'translateY(0px) rotate(0deg) scale(1)',
             }}
-            className={`relative flex h-[92%] w-[92%] flex-col justify-between overflow-hidden rounded-[5px] border px-[3px] pb-[7px] pt-[3px] text-left transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${ringClass} ${flipAnimClass}`}
+            className={`relative flex h-[92%] w-[92%] flex-col justify-between overflow-hidden rounded-[5px] border-[1.5px] px-[3px] pb-[7px] pt-[3px] text-left transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${ringClass} ${flipAnimClass}`}
           >
+            {renderTierOrnament(true)}
+
             {/* Compact Top Strip: Level Crest + Affinity Medallion */}
             <div className="relative z-10 flex items-center justify-between gap-0.5">
               {isUnitCard(card) && <LevelCrest level={card.level} compact />}
@@ -307,7 +389,7 @@ export function CardTile({
                   className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border shadow-sm"
                   style={{
                     borderColor: affinityColor,
-                    backgroundColor: `${affinityColor}2e`,
+                    backgroundColor: `${affinityColor}30`,
                     color: affinityColor,
                   }}
                 >
@@ -320,7 +402,7 @@ export function CardTile({
             <div
               className="relative mt-[2px] flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-[3px] border"
               style={{
-                borderColor: `${frameAccent}85`,
+                borderColor: `${frame.innerAccent}90`,
                 background: `radial-gradient(circle at center, ${affinityColor}34 0%, #050812 90%)`,
               }}
             >
@@ -333,13 +415,29 @@ export function CardTile({
               )}
               <CardArtImage imagePath={card.imagePath} alt={card.name} />
               {!isDefense && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent px-0.5 pb-[1px] pt-1.5">
+                <div className="yiny-compact-hide pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/92 via-slate-950/50 to-transparent px-0.5 pb-[1px] pt-1.5">
                   <div className="truncate text-[6.5px] font-extrabold leading-none text-slate-100 drop-shadow">
                     {card.name}
                   </div>
                 </div>
               )}
             </div>
+
+            {/* Compact Bottom Keyword Strip for Special / Evolved Units */}
+            {!isDefense && keywordPill && (
+              <div
+                className="yiny-compact-hide relative z-10 mt-[1.5px] truncate rounded-[2px] px-1 py-[0.5px] text-center text-[5.5px] font-black uppercase tracking-wider text-slate-100"
+                style={{
+                  backgroundColor:
+                    frame.tier === 'EVOLVED'
+                      ? 'rgba(229,192,123,0.22)'
+                      : `${frame.innerAccent}2e`,
+                  borderTop: `1px solid ${frame.innerAccent}77`,
+                }}
+              >
+                {keywordPill}
+              </div>
+            )}
           </div>
 
           {/* High-Contrast Upright Floating Stat Pill (always stays upright & readable across stance shifts) */}
@@ -356,7 +454,7 @@ export function CardTile({
                 <span className={`text-[8px] font-black leading-none ${defColor}`}>
                   {effectiveDef}
                 </span>
-                <span className={`text-[6px] font-bold leading-none opacity-70 ${atkColor}`}>
+                <span className={`yiny-compact-hide text-[6px] font-bold leading-none opacity-70 ${atkColor}`}>
                   /{effectiveAtk}
                 </span>
               </>
@@ -366,7 +464,7 @@ export function CardTile({
                 <span className={`text-[8px] font-black leading-none ${atkColor}`}>
                   {effectiveAtk}
                 </span>
-                <span className={`text-[6px] font-bold leading-none opacity-70 ${defColor}`}>
+                <span className={`yiny-compact-hide text-[6px] font-bold leading-none opacity-70 ${defColor}`}>
                   /{effectiveDef}
                 </span>
               </>
@@ -383,7 +481,7 @@ export function CardTile({
           )}
           {canActIndicator && (isDefense || !hasAttacked) && (
             <span
-              className={`absolute left-0 top-0 z-20 h-2.5 w-2.5 rounded-full border border-slate-950 ${
+              className={`absolute left-0.5 top-0.5 z-20 h-2.5 w-2.5 rounded-full border border-slate-950 ${
                 isDefense
                   ? 'bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.95)]'
                   : 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.95)]'
@@ -397,7 +495,7 @@ export function CardTile({
       );
     }
 
-    // 5. Face-Up Strategy Card or Field Zone Card (Framed miniature card, compact subtype header + art window)
+    // 5. Face-Up Strategy Card or Field Zone Card (Emerald Spell / Rose-Pink Trap / Teal-Gold Field)
     const isFieldCard = resolvedZoneKind === 'field';
     const subtypeDisplay = isFieldCard
       ? 'Field'
@@ -411,23 +509,28 @@ export function CardTile({
         type="button"
         data-sfx="custom"
         data-card-interactive="true"
+        data-frame-tier={frame.tier}
         onClick={handleButtonClick}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
         style={{
-          borderColor: frameAccent,
-          background: `linear-gradient(180deg, ${frameAccent}4a 0%, ${baseMatTint} 44%, #060913 100%)`,
-          boxShadow: `0 0 10px ${frameAccent}36, 0 4px 10px rgba(0,0,0,0.8)`,
+          borderColor: frame.outerBorder,
+          background: frame.background,
+          boxShadow: frame.boxShadow,
         }}
-        className={`relative flex h-[92%] w-[92%] cursor-pointer flex-col justify-between overflow-visible rounded-[5px] border p-[3px] text-left transition active:brightness-115 ${ringClass} ${motionClass}`}
+        className={`relative flex h-[92%] w-[92%] cursor-pointer flex-col justify-between overflow-visible rounded-[5px] border-[1.5px] p-[3px] text-left transition active:brightness-115 ${ringClass} ${motionClass}`}
       >
+        {renderTierOrnament(true)}
+
         {/* Compact Top Strip: Subtype Badge + Subtype Icon */}
         <div className="relative z-10 flex items-center justify-between gap-0.5 rounded-[2.5px] bg-slate-950/85 px-1 py-[1px]">
           <span
             className="truncate text-[6px] font-black uppercase tracking-wider"
-            style={{ color: frameAccent }}
+            style={{ color: frame.outerBorder }}
           >
             {subtypeDisplay}
           </span>
-          <span className="shrink-0" style={{ color: frameAccent }}>
+          <span className="shrink-0" style={{ color: frame.innerAccent }}>
             <SubtypeIcon
               category={card.category}
               subtype={card.subtype}
@@ -440,11 +543,11 @@ export function CardTile({
         <div
           className="relative my-[2px] flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-[3px] border"
           style={{
-            borderColor: `${frameAccent}85`,
-            background: `radial-gradient(circle at center, ${frameAccent}38 0%, #050812 90%)`,
+            borderColor: `${frame.innerAccent}88`,
+            background: `radial-gradient(circle at center, ${frame.outerBorder}38 0%, #050812 90%)`,
           }}
         >
-          <span style={{ color: frameAccent }}>
+          <span style={{ color: frame.outerBorder }}>
             <SubtypeIcon
               category={card.category}
               subtype={card.subtype}
@@ -454,8 +557,8 @@ export function CardTile({
           <CardArtImage imagePath={card.imagePath} alt={card.name} />
         </div>
 
-        {/* Clean Single-Line Card Title Footer (zero tiny rules text) */}
-        <div className="relative z-10 flex items-center justify-between gap-0.5 rounded-[2.5px] bg-slate-950/90 px-1 py-[1px]">
+        {/* Clean Single-Line Card Title Footer */}
+        <div className="yiny-compact-hide relative z-10 flex items-center justify-between gap-0.5 rounded-[2.5px] bg-slate-950/90 px-1 py-[1px]">
           <span className="min-w-0 flex-1 truncate text-[6.5px] font-extrabold leading-tight text-slate-100">
             {card.name}
           </span>
@@ -470,7 +573,7 @@ export function CardTile({
   }
 
   // =========================================================================
-  // HAND MODE — Overlapping One-Thumb Hand Fan Framed Cards
+  // HAND MODE — Responsive Option 2 Framed Cards (.yiny-hand-card)
   // =========================================================================
   const elLabel = isUnitCard(card)
     ? affinityIndexToElement(card.affinityIndex)
@@ -480,39 +583,40 @@ export function CardTile({
     : null;
   const affinityColor = isUnitCard(card)
     ? activeUniverse.getAffinityColor(card.affinityIndex)
-    : frameAccent;
-  const keywordPill =
-    card.category === 'Special Unit' || card.category === 'Evolved Unit'
-      ? shortKeywordLabel(activeUniverse.formatSubtype(card.category, card.subtype))
-      : null;
+    : frame.outerBorder;
 
   return (
     <button
       type="button"
       data-sfx="custom"
       data-card-interactive="true"
+      data-frame-tier={frame.tier}
       onClick={handleButtonClick}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
       style={{
-        borderColor: frameAccent,
-        background: `linear-gradient(180deg, ${frameAccent}44 0%, ${baseMatTint} 44%, #060913 100%)`,
+        borderColor: frame.outerBorder,
+        background: frame.background,
         boxShadow: isLifted
-          ? `0 8px 20px rgba(0,0,0,0.85), 0 0 14px ${frameAccent}55`
-          : `0 4px 12px rgba(0,0,0,0.75)`,
+          ? `0 8px 20px rgba(0,0,0,0.88), 0 0 14px ${frame.outerBorder}65`
+          : frame.boxShadow,
       }}
-      className={`relative flex h-[106px] w-[78px] shrink-0 flex-col justify-between overflow-hidden rounded-lg border p-1.5 text-left transition-all duration-150 ${
+      className={`yiny-hand-card relative flex shrink-0 flex-col justify-between overflow-hidden rounded-lg border-[1.5px] p-1 text-left transition-all duration-150 ${
         isLifted
-          ? '-translate-y-4 scale-105 z-30'
+          ? '-translate-y-2.5 scale-[1.04] z-30 [@media(max-height:480px)]:-translate-y-1.5 [@media(max-height:480px)]:scale-[1.03]'
           : 'hover:-translate-y-1.5 active:scale-95'
       } ${ringClass}`}
     >
+      {renderTierOrnament(false)}
+
       {/* Top Row: Level Diamond Crest (or Category) + Affinity Medallion (or Subtype Icon) */}
-      <div className="relative z-10 flex items-center justify-between gap-1">
+      <div className="relative z-10 flex items-center justify-between gap-0.5">
         {isUnitCard(card) ? (
           <LevelCrest level={card.level} compact />
         ) : (
           <span
-            className="truncate rounded bg-slate-950/85 px-1 py-0.5 text-[7px] font-black uppercase tracking-wider"
-            style={{ color: frameAccent }}
+            className="truncate rounded bg-slate-950/85 px-1 py-0.5 text-[6.5px] font-black uppercase tracking-wider"
+            style={{ color: frame.outerBorder }}
           >
             {activeUniverse.formatCategory(card.category)}
           </span>
@@ -520,10 +624,10 @@ export function CardTile({
 
         {elLabel ? (
           <span
-            className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border shadow-sm"
+            className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border shadow-sm"
             style={{
               borderColor: affinityColor,
-              backgroundColor: `${affinityColor}2c`,
+              backgroundColor: `${affinityColor}2e`,
               color: affinityColor,
             }}
             title={displayAffinityLabel ?? elLabel}
@@ -532,13 +636,13 @@ export function CardTile({
           </span>
         ) : (
           <span
-            className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border bg-slate-950/85"
-            style={{ borderColor: `${frameAccent}88`, color: frameAccent }}
+            className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border bg-slate-950/85"
+            style={{ borderColor: `${frame.outerBorder}88`, color: frame.innerAccent }}
           >
             <SubtypeIcon
               category={card.category}
               subtype={card.subtype}
-              className="h-2.5 w-2.5"
+              className="h-2 w-2"
             />
           </span>
         )}
@@ -546,34 +650,37 @@ export function CardTile({
 
       {/* Framed Art Window with Title Overlay */}
       <div
-        className="relative my-1 flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-[4px] border"
+        className="relative my-0.5 flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-[4px] border"
         style={{
-          borderColor: `${frameAccent}80`,
+          borderColor: `${frame.innerAccent}80`,
           background: `radial-gradient(circle at center, ${affinityColor}30 0%, #050812 92%)`,
         }}
       >
         {elLabel ? (
           <ElementIcon
             element={elLabel}
-            className="h-6 w-6 opacity-65"
+            className="h-5 w-5 opacity-65"
             style={{ color: affinityColor }}
           />
         ) : (
-          <span style={{ color: frameAccent }}>
+          <span style={{ color: frame.outerBorder }}>
             <SubtypeIcon
               category={card.category}
               subtype={card.subtype}
-              className="h-6 w-6 opacity-70"
+              className="h-5 w-5 opacity-70"
             />
           </span>
         )}
         <CardArtImage imagePath={card.imagePath} alt={card.name} />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-transparent px-1 pb-0.5 pt-2">
-          <div className="line-clamp-2 text-[8px] font-extrabold leading-[1.08] text-slate-50 drop-shadow">
+        <div className="yiny-compact-hide pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-transparent px-1 pb-0.5 pt-1.5">
+          <div className="line-clamp-2 text-[7.5px] font-extrabold leading-[1.06] text-slate-50 drop-shadow">
             {card.name}
           </div>
           {keywordPill && (
-            <div className="mt-0.5 inline-block max-w-full truncate rounded-sm border border-amber-300/45 bg-slate-950/90 px-1 text-[6px] font-extrabold uppercase tracking-wider text-amber-200">
+            <div
+              className="mt-0.5 inline-block max-w-full truncate rounded-sm border bg-slate-950/90 px-1 text-[5.5px] font-extrabold uppercase tracking-wider text-amber-100"
+              style={{ borderColor: `${frame.innerAccent}77` }}
+            >
               {keywordPill}
             </div>
           )}
@@ -582,16 +689,16 @@ export function CardTile({
 
       {/* Bottom Stat Strip */}
       {isUnitCard(card) ? (
-        <div className="relative z-10 flex items-center justify-between rounded-md border border-white/15 bg-slate-950/90 px-1 py-0.5 font-mono text-[8px] font-black">
+        <div className="relative z-10 flex items-center justify-between rounded-md border border-white/15 bg-slate-950/90 px-1 py-0.5 font-mono text-[7.5px] font-black leading-none">
           <span className="inline-flex items-center gap-0.5 text-white">
-            <SwordIcon className="h-2.5 w-2.5 text-amber-300" />
+            <SwordIcon className="h-2 w-2 text-amber-300" />
             {card.atk}
           </span>
-          <span className="text-slate-500">/</span>
-          <span className="text-sky-200">{card.def}</span>
+          <span className="yiny-compact-hide text-slate-500">/</span>
+          <span className="yiny-compact-hide text-sky-200">{card.def}</span>
         </div>
       ) : (
-        <div className="relative z-10 flex items-center justify-between rounded-md border border-white/10 bg-slate-950/85 px-1 py-0.5 text-[7px] font-bold text-slate-200">
+        <div className="relative z-10 flex items-center justify-between rounded-md border border-white/10 bg-slate-950/85 px-1 py-0.5 text-[6.5px] font-bold leading-none text-slate-200">
           <span className="truncate">
             {activeUniverse.formatSubtype(card.category, card.subtype) ??
               card.subtype}

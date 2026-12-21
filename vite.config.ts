@@ -24,7 +24,7 @@ export default defineConfig({
         description: 'Fast portrait-mobile tactical duel card game.',
         start_url: '/',
         display: 'standalone',
-        orientation: 'portrait',
+        orientation: 'landscape',
         theme_color: '#070a13',
         background_color: '#070a13',
         icons: [

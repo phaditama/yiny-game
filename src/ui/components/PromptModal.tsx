@@ -81,11 +81,14 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
           : `${player.name}: Discard ${prompt.count} Card${prompt.count > 1 ? 's' : ''} from ${targetPlayer.name}'s Hand`;
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm">
+      <div
+        data-prompt-modal="SELECT_DISCARD"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
+      >
         <div
-          className={`w-full max-w-[400px] rounded-2xl border bg-slate-950 p-4 shadow-2xl ${
+          className={`hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,620px)] overflow-y-auto rounded-2xl border bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3 ${
             isOpponentBlind
-              ? 'border-fuchsia-400/70'
+              ? 'border-pink-400/70'
               : isOpponentRevealed
                 ? 'border-cyan-400/70'
                 : 'border-amber-400/60'
@@ -109,7 +112,7 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
               <p className="mt-1 text-[11px] text-slate-400">
                 Cards are face-down. Your blind selection will be revealed to both players and sent to {targetPlayer.name}&apos;s Discard Zone.
               </p>
-              <div className="mt-3 grid grid-cols-3 gap-2">
+              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {cardViews.map((view, idx) => {
                   const active = selectedIds.includes(view.instanceId);
                   return (
@@ -136,7 +139,7 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
               </div>
             </>
           ) : (
-            <div className="mt-3 max-h-64 space-y-1.5 overflow-y-auto pr-1">
+            <div className="hand-scroll mt-3 grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 [@media(max-height:480px)]:max-h-40">
               {cardViews.map((view) => {
                 if (!view.cardId) return null;
                 const card = requireCardById(view.cardId);
@@ -202,15 +205,18 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
       prompt.eligibleInstanceIds.includes(c.instanceId),
     );
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm">
-        <div className="w-full max-w-[400px] rounded-2xl border border-cyan-400/60 bg-slate-950 p-4 shadow-2xl">
+      <div
+        data-prompt-modal="SELECT_RESERVE_CARD"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
+      >
+        <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,620px)] overflow-y-auto rounded-2xl border border-cyan-400/60 bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3">
           <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
             {prompt.sourceCardName ?? 'Riptide Stalker'} — Search Reserve
           </p>
           <h3 className="mt-1 text-base font-extrabold text-white">
             {player.name}: Add 1 Matching Card to Hand
           </h3>
-          <div className="mt-3 max-h-60 space-y-1.5 overflow-y-auto pr-1">
+          <div className="hand-scroll mt-3 grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 [@media(max-height:480px)]:max-h-40">
             {eligible.map((inst) => {
               const card = requireCardById(inst.cardId);
               return (
@@ -266,13 +272,16 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
                 : '→ DEF';
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm">
-        <div className="w-full max-w-[400px] rounded-2xl border border-amber-400/60 bg-slate-950 p-4 shadow-2xl">
+      <div
+        data-prompt-modal="SELECT_ENEMY_UNIT"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
+      >
+        <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,600px)] overflow-y-auto rounded-2xl border border-amber-400/60 bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3">
           <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
             {prompt.sourceCardName ?? 'Stonecall Shaman'} — Select Target
           </p>
           <h3 className="mt-1 text-base font-extrabold text-white">{heading}</h3>
-          <div className="mt-3 space-y-1.5">
+          <div className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             {prompt.eligibleSlots.map((slot) => {
               const u = opp.deploymentZones[slot]!;
               const card = requireCardById(u.instance.cardId);
@@ -309,8 +318,11 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
   if (prompt.type === 'SELECT_ENEMY_SET_STRATEGY') {
     const isDestroy = prompt.actionKind === 'DESTROY_BACKROW';
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm">
-        <div className="w-full max-w-[400px] rounded-2xl border border-emerald-400/60 bg-slate-950 p-4 shadow-2xl">
+      <div
+        data-prompt-modal="SELECT_ENEMY_SET_STRATEGY"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
+      >
+        <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,600px)] overflow-y-auto rounded-2xl border border-emerald-400/60 bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3">
           <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
             {prompt.sourceCardName ?? 'Tempest Herald'} — Backrow Target
           </p>
@@ -319,7 +331,7 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
               ? 'Destroy 1 Set Enemy Strategy Card'
               : 'Return 1 Set Enemy Strategy Card to Hand'}
           </h3>
-          <div className="mt-3 space-y-1.5">
+          <div className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             {prompt.eligibleSlots.map((slot) => (
               <button
                 key={slot}
@@ -348,8 +360,11 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
     );
     const isExile = prompt.actionKind === 'EXILE_TO_VOID';
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm">
-        <div className="w-full max-w-[400px] rounded-2xl border border-violet-400/60 bg-slate-950 p-4 shadow-2xl">
+      <div
+        data-prompt-modal="SELECT_FALLEN_CARD"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
+      >
+        <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,620px)] overflow-y-auto rounded-2xl border border-violet-400/60 bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3">
           <p className="text-[10px] font-bold uppercase tracking-wider text-violet-300">
             {prompt.sourceCardName ?? 'Effect'} — Discard Zone
           </p>
@@ -358,7 +373,7 @@ export function PromptModal({ state, onResolveSelection }: PromptModalProps) {
               ? `${player.name}: Exile 1 Card from ${targetOwner.name}'s Discard Zone`
               : `${player.name}: Recover 1 Card from Discard Zone to Hand`}
           </h3>
-          <div className="mt-3 max-h-60 space-y-1.5 overflow-y-auto pr-1">
+          <div className="hand-scroll mt-3 grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 [@media(max-height:480px)]:max-h-40">
             {eligible.map((inst) => {
               const card = requireCardById(inst.cardId);
               return (
@@ -473,8 +488,11 @@ export function EvolutionModal({
     : validDeploySlots[0];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm">
-      <div className="w-full max-w-[400px] rounded-2xl border border-violet-400/70 bg-slate-950 p-4 shadow-2xl">
+    <div
+      data-prompt-modal="EVOLUTION"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
+    >
+      <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,600px)] overflow-y-auto rounded-2xl border border-violet-400/70 bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3">
         <p className="text-[10px] font-bold uppercase tracking-wider text-violet-300">
           Rite of Convergence — Evolve
         </p>

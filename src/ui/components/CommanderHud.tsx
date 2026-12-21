@@ -18,6 +18,8 @@ interface CommanderHudProps {
   handCount: number;
   isActive: boolean;
   position: 'top' | 'bottom';
+  layout?: 'bar' | 'rail';
+  compact?: boolean;
   damagePopups: DamagePopupItem[];
   isHitShaking?: boolean;
   showSwapToActive?: boolean;
@@ -33,6 +35,8 @@ export function CommanderHud({
   handCount,
   isActive,
   position,
+  layout = 'bar',
+  compact = false,
   damagePopups,
   isHitShaking = false,
   showSwapToActive = false,
@@ -107,6 +111,137 @@ export function CommanderHud({
       : pct > 25
         ? 'text-amber-200'
         : 'text-rose-300';
+
+  if (layout === 'rail') {
+    return (
+      <div
+        data-zone-key={`commander-hp-${playerId}`}
+        className={`relative rounded-xl border px-2 ${compact ? 'py-1.5' : 'py-2'} ${
+          isActive
+            ? 'border-amber-400/55 bg-gradient-to-b from-[#13192c] to-[#080c17] shadow-[0_0_14px_rgba(251,191,36,0.16)]'
+            : 'border-slate-800/90 bg-gradient-to-b from-[#0d1220] to-[#070a13]'
+        } ${isHitShaking ? 'hit-micro-shake' : ''}`}
+      >
+        {/* Row 1: Crest + Name + Active Badge */}
+        <div className="flex items-center justify-between gap-1">
+          <div className="flex min-w-0 items-center gap-1" title={name}>
+            <FactionCrest
+              affinityIndex={primaryAffinity}
+              className={compact ? 'h-3 w-3 shrink-0' : 'h-4 w-4 shrink-0'}
+            />
+            <span
+              className={`truncate font-extrabold tracking-wide text-slate-100 ${
+                compact ? 'text-[9px]' : 'text-[11px]'
+              }`}
+            >
+              {compact ? name.replace(/\s*\([^)]*\)\s*$/, '') : name}
+            </span>
+          </div>
+          {isActive ? (
+            <span className="shrink-0 rounded-sm border border-amber-400/60 bg-amber-500/20 px-1 py-0 text-[6.5px] font-black uppercase tracking-wider text-amber-200">
+              Turn
+            </span>
+          ) : showSwapToActive && onSwapToActive ? (
+            <button
+              type="button"
+              onClick={onSwapToActive}
+              className="shrink-0 rounded border border-amber-400/60 bg-amber-950/85 px-1 py-0.5 text-[7px] font-extrabold text-amber-200 hover:bg-amber-900"
+            >
+              Swap ▸
+            </button>
+          ) : null}
+        </div>
+
+        {/* Row 2: Chunky 4,000 HP Bar */}
+        <div
+          className={`relative w-full overflow-hidden rounded-full border border-amber-300/25 bg-[#05070e] shadow-inner ${
+            compact ? 'mt-1 h-2' : 'mt-1.5 h-2.5'
+          }`}
+        >
+          <div
+            className="absolute inset-y-0 left-0 bg-gradient-to-r from-red-700 via-rose-500 to-red-400 transition-[width] duration-500 ease-out"
+            style={{ width: `${trailPct}%` }}
+          />
+          <div
+            className={`relative h-full bg-gradient-to-r transition-[width] duration-200 ease-out ${barGradient}`}
+            style={{ width: `${pct}%` }}
+          >
+            <div className="absolute inset-x-0 top-0 h-[40%] bg-white/25" />
+          </div>
+          <div className="pointer-events-none absolute inset-0 flex justify-evenly">
+            <span className="h-full w-px bg-black/35" />
+            <span className="h-full w-px bg-black/35" />
+            <span className="h-full w-px bg-black/35" />
+          </div>
+        </div>
+
+        {/* Row 3: Rolling HP + Hand Chip */}
+        <div className={`flex items-center justify-between gap-1 ${compact ? 'mt-1' : 'mt-1.5'}`}>
+          <div className="flex shrink-0 items-baseline gap-0.5 whitespace-nowrap font-mono">
+            <span
+              className={`font-black leading-none tracking-tight ${hpTextColor} ${
+                compact ? 'text-[11.5px]' : 'text-[14px]'
+              }`}
+            >
+              {displayHp.toLocaleString()}
+            </span>
+            <span className="text-[7px] font-bold uppercase text-slate-400">
+              HP
+            </span>
+          </div>
+
+          <div
+            data-hand-anchor={position === 'top' ? 'top' : undefined}
+            className="flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded border border-amber-400/25 bg-slate-900/90 px-1 py-0.5 font-mono leading-none"
+          >
+            <span className="text-[6px] font-bold uppercase tracking-wider text-slate-400">
+              Hand
+            </span>
+            <span className="text-[9px] font-black text-amber-200">
+              {position === 'bottom' ? `${handCount}/6` : handCount}
+            </span>
+          </div>
+        </div>
+
+        {playerTitle && !compact && (
+          <div className="mt-1 truncate text-[7.5px] font-bold uppercase tracking-wider text-slate-500">
+            {playerTitle}
+          </div>
+        )}
+
+        {/* Floating Damage Popups */}
+        {damagePopups.length > 0 && (
+          <div
+            className={`pointer-events-none absolute right-1 z-40 flex flex-col items-end gap-0.5 ${
+              position === 'top' ? 'top-full mt-1' : 'bottom-full mb-1'
+            }`}
+          >
+            {damagePopups.map((popup) => (
+              <span
+                key={popup.id}
+                className={`damage-popup-anim rounded-full border px-2 py-0.5 font-mono text-xs font-black tracking-tight shadow-[0_0_16px_rgba(0,0,0,0.9)] ${
+                  popup.kind === 'COMBAT'
+                    ? 'border-rose-300 bg-rose-700/95 text-white'
+                    : popup.kind === 'COST'
+                      ? 'border-fuchsia-300 bg-fuchsia-800/95 text-fuchsia-50'
+                      : 'border-amber-300 bg-orange-700/95 text-amber-50'
+                }`}
+              >
+                −{popup.amount.toLocaleString()}
+                <span className="ml-1 font-sans text-[7.5px] font-extrabold uppercase opacity-90">
+                  {popup.kind === 'COMBAT'
+                    ? 'DMG'
+                    : popup.kind === 'COST'
+                      ? 'COST'
+                      : 'EFF'}
+                </span>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div

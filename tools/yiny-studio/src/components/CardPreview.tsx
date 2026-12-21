@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   affinityIndexToElement,
   isUnitCard,
+  type AffinityIndex,
   type CardDefinition,
   type EffectDefinition,
   type UniverseGlossary,
@@ -20,6 +21,7 @@ import {
   SubtypeIcon,
   SwordIcon,
 } from '../../../../src/ui/components/CardIcons';
+import { resolveOption2CardFrame } from '../../../../src/ui/styles';
 
 interface CardPreviewProps {
   card: CardDefinition;
@@ -59,23 +61,6 @@ function wrapCanvasText(
   }
   if (current) lines.push(current);
   return lines;
-}
-
-function getCategoryAccent(card: CardDefinition, theme: UniverseTheme): string {
-  switch (card.category) {
-    case 'Normal Unit':
-      return theme.frameAccents.normalUnit;
-    case 'Special Unit':
-      return theme.frameAccents.specialUnit;
-    case 'Evolved Unit':
-      return theme.frameAccents.evolvedUnit;
-    case 'Spell Card':
-      return theme.frameAccents.spell;
-    case 'Divine Intervention':
-      return theme.frameAccents.field;
-    case 'Trap Card':
-      return theme.frameAccents.trap;
-  }
 }
 
 function getCategoryDisplayLabel(
@@ -146,7 +131,12 @@ export function CardPreview({
     setImgError(false);
   }, [artSrc]);
 
-  const frameAccent = getCategoryAccent(card, theme);
+  const frame = resolveOption2CardFrame(
+    card,
+    theme,
+    (idx: AffinityIndex) => glossary.affinities[idx]?.color ?? '#3b82f6',
+  );
+  const frameAccent = frame.outerBorder;
   const affinityEntry = isUnitCard(card) ? glossary.affinities[card.affinityIndex] : null;
   const tagEntry = isUnitCard(card) ? glossary.tags[card.tagIndex] : null;
   const legacyEl = isUnitCard(card) ? affinityIndexToElement(card.affinityIndex) : null;
@@ -380,21 +370,65 @@ export function CardPreview({
           </div>
         ) : (
           <div
+            data-studio-card-tier={frame.tier}
             className="relative flex h-[400px] w-[278px] flex-col justify-between overflow-hidden rounded-2xl border-2 p-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.85)]"
             style={{
-              borderColor: frameAccent,
-              background: `linear-gradient(180deg, ${frameAccent}40 0%, ${theme.baseMatTint} 36%, #070a14 100%)`,
-              boxShadow: `0 14px 36px rgba(0,0,0,0.8), 0 0 18px ${frameAccent}33`,
+              borderColor: frame.outerBorder,
+              background: frame.background,
+              boxShadow: `${frame.boxShadow}, 0 14px 36px rgba(0,0,0,0.8)`,
             }}
           >
+            {/* Option 2 Ornamental Tier Inner Rim */}
+            {frame.tier === 'SPECIAL' && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-[4px] z-[5] rounded-[11px] border"
+                  style={{ borderColor: `${frame.innerAccent}88` }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-[4px] top-[4px] z-[6] h-2.5 w-2.5 border-l-2 border-t-2"
+                  style={{ borderColor: frame.innerAccent }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-[4px] top-[4px] z-[6] h-2.5 w-2.5 border-r-2 border-t-2"
+                  style={{ borderColor: frame.innerAccent }}
+                />
+              </>
+            )}
+            {frame.tier === 'EVOLVED' && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-[4px] z-[5] rounded-[11px] border"
+                style={{
+                  borderColor: '#e5c07b',
+                  boxShadow: 'inset 0 0 0 1px rgba(226,232,240,0.45)',
+                }}
+              />
+            )}
+            {frame.tier === 'FIELD' && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-[4px] z-[5] rounded-[11px] border"
+                style={{ borderColor: 'rgba(229,192,123,0.72)' }}
+              />
+            )}
+
             {/* Header Bar */}
             <div
-              className="flex items-center justify-between gap-1.5 rounded-lg border bg-slate-950/85 px-2 py-1.5"
-              style={{ borderColor: `${frameAccent}66` }}
+              className="relative z-10 flex items-center justify-between gap-1.5 rounded-lg border bg-slate-950/85 px-2 py-1.5"
+              style={{ borderColor: `${frame.outerBorder}66` }}
             >
               <span className="min-w-0 flex-1 truncate text-xs font-extrabold text-slate-50">
                 {card.name || 'Untitled Card'}
               </span>
+              {frame.tier === 'EVOLVED' && (
+                <span className="shrink-0 rounded border border-amber-200/75 bg-amber-500/20 px-1 py-0 text-[7.5px] font-black uppercase text-amber-100">
+                  ♛ EVO
+                </span>
+              )}
               {affinityEntry && legacyEl ? (
                 <span
                   className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
@@ -410,7 +444,7 @@ export function CardPreview({
               ) : (
                 <span
                   className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border bg-slate-900"
-                  style={{ borderColor: `${frameAccent}99`, color: frameAccent }}
+                  style={{ borderColor: `${frame.outerBorder}99`, color: frame.outerBorder }}
                 >
                   <SubtypeIcon
                     category={card.category}
@@ -422,7 +456,7 @@ export function CardPreview({
             </div>
 
             {/* Level / Tag / Category Row */}
-            <div className="mt-1.5 flex items-center justify-between gap-1 px-0.5 text-[10px]">
+            <div className="relative z-10 mt-1.5 flex items-center justify-between gap-1 px-0.5 text-[10px]">
               <div className="flex items-center gap-1.5">
                 {isUnitCard(card) ? (
                   <>
@@ -432,7 +466,10 @@ export function CardPreview({
                     </span>
                   </>
                 ) : (
-                  <span className="rounded border border-white/15 bg-slate-950/80 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-amber-200">
+                  <span
+                    className="rounded border bg-slate-950/85 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider"
+                    style={{ borderColor: `${frame.outerBorder}80`, color: frame.outerBorder }}
+                  >
                     {catLabel}
                   </span>
                 )}
@@ -441,7 +478,7 @@ export function CardPreview({
               {subtypeLabel && (
                 <span
                   className="truncate rounded border bg-slate-950/85 px-1.5 py-0.5 text-[8.5px] font-extrabold uppercase tracking-wider"
-                  style={{ borderColor: `${frameAccent}88`, color: frameAccent }}
+                  style={{ borderColor: `${frame.innerAccent}88`, color: frame.innerAccent }}
                 >
                   {subtypeLabel}
                 </span>
@@ -450,8 +487,8 @@ export function CardPreview({
 
             {/* Art Window */}
             <div
-              className="relative mt-1.5 aspect-[16/11] w-full overflow-hidden rounded-lg border bg-slate-950 shadow-inner"
-              style={{ borderColor: `${frameAccent}88` }}
+              className="relative z-10 mt-1.5 aspect-[16/11] w-full overflow-hidden rounded-lg border bg-slate-950 shadow-inner"
+              style={{ borderColor: `${frame.innerAccent}88` }}
             >
               {artSrc && !imgError ? (
                 <img

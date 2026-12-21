@@ -29,8 +29,11 @@ export function ClashModal({
   const counterOnly = topLink?.speed === 'COUNTER';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm">
-      <div className="w-full max-w-[400px] rounded-2xl border border-fuchsia-400/60 bg-gradient-to-b from-slate-900 via-slate-950 to-black p-4 shadow-[0_0_40px_rgba(192,38,211,0.35)]">
+    <div
+      data-clash-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm"
+    >
+      <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,620px)] overflow-y-auto rounded-2xl border border-pink-400/65 bg-gradient-to-b from-slate-900 via-slate-950 to-black p-4 shadow-[0_0_40px_rgba(236,72,153,0.32)] [@media(max-height:480px)]:p-3">
         <div className="flex items-center justify-between gap-2">
           <div>
             <span className="rounded border border-fuchsia-400/50 bg-fuchsia-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-fuchsia-200">
@@ -109,7 +112,13 @@ export function ClashModal({
         </div>
 
         {/* Eligible Face-Down Traps */}
-        <div className="mt-3 space-y-2">
+        <div
+          className={`mt-3 grid gap-2 ${
+            prompt.eligibleStrategySlots.length > 1
+              ? 'grid-cols-1 sm:grid-cols-2'
+              : 'grid-cols-1'
+          }`}
+        >
           {prompt.eligibleStrategySlots.map((slot) => {
             const strat = responder.strategyZones[slot]!;
             const card = activeUniverse.requireCardById(strat.instance.cardId);

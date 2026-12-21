@@ -39,8 +39,15 @@ export function ZoneBrowserModal({
         : `${player.name}'s Void Zone`;
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm">
-      <div className="w-full max-w-[400px] rounded-2xl border border-slate-700 bg-slate-950 p-4 shadow-2xl">
+    <div
+      data-zone-browser-modal="true"
+      onClick={onClose}
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[88dvh] w-full max-w-[min(92vw,660px)] flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3"
+      >
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-extrabold text-amber-200">
             {title} ({cards.length})
@@ -59,7 +66,7 @@ export function ZoneBrowserModal({
             No cards in this zone.
           </p>
         ) : (
-          <div className="mt-3 max-h-72 space-y-1.5 overflow-y-auto pr-1">
+          <div className="hand-scroll mt-3 grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
             {cards.map((inst) => {
               const card = activeUniverse.requireCardById(inst.cardId);
               const el = isUnitCard(card)
@@ -119,9 +126,16 @@ export function BattleLogDrawer({
   const recent = [...events].reverse();
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-[430px] rounded-t-2xl border-t border-amber-500/40 bg-slate-950 p-4 shadow-2xl">
-        <div className="flex items-center justify-between">
+    <div
+      data-battle-log-modal="true"
+      onClick={onClose}
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[88dvh] w-full max-w-[min(92vw,640px)] flex-col overflow-hidden rounded-2xl border border-amber-500/40 bg-slate-950 p-4 shadow-2xl [@media(max-height:480px)]:p-3"
+      >
+        <div className="flex shrink-0 items-center justify-between">
           <h3 className="text-sm font-extrabold text-amber-200">
             Battle Log ({events.length} events)
           </h3>
@@ -134,7 +148,7 @@ export function BattleLogDrawer({
           </button>
         </div>
 
-        <div className="mt-3 max-h-80 space-y-1.5 overflow-y-auto pr-1 text-xs">
+        <div className="hand-scroll mt-3 min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1 text-xs">
           {recent.map((ev, idx) => (
             <div
               key={idx}

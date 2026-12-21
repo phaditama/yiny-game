@@ -1,7 +1,7 @@
 import { affinityIndexToElement, isUnitCard } from '../../data';
 import { useUniverse } from '../context/UniverseContext';
 import type { EffectSpotlightData } from '../presentation/playbackQueue';
-import { getUniverseFrameAccent } from '../styles';
+import { resolveOption2CardFrame } from '../styles';
 import { CardArtImage } from './CardArtImage';
 import { ElementIcon, SubtypeIcon } from './CardIcons';
 
@@ -17,7 +17,7 @@ const TONE_BADGE_CLASS: Record<EffectSpotlightData['triggerTone'], string> = {
   exit: 'border-rose-300/80 bg-rose-500/25 text-rose-100',
   spell: 'border-teal-300/80 bg-teal-500/25 text-teal-100',
   field: 'border-teal-200/85 bg-teal-400/25 text-teal-50',
-  trap: 'border-fuchsia-300/85 bg-fuchsia-500/25 text-fuchsia-100',
+  trap: 'border-pink-400/85 bg-pink-500/25 text-pink-100',
   muted: 'border-slate-500/70 bg-slate-800/90 text-slate-200',
 };
 
@@ -27,9 +27,14 @@ export function EffectSpotlightBanner({
 }: EffectSpotlightBannerProps) {
   const { activeUniverse } = useUniverse();
   const card = activeUniverse.getCardById(spotlight.cardId);
-  const frameAccent = card
-    ? getUniverseFrameAccent(card.category, activeUniverse.theme)
-    : '#f59e0b';
+  const frame = card
+    ? resolveOption2CardFrame(
+        card,
+        activeUniverse.theme,
+        activeUniverse.getAffinityColor,
+      )
+    : null;
+  const frameAccent = frame?.outerBorder ?? '#f59e0b';
   const elLabel =
     card && isUnitCard(card) ? affinityIndexToElement(card.affinityIndex) : null;
   const affinityColor =
@@ -48,11 +53,11 @@ export function EffectSpotlightBanner({
         borderColor: `${frameAccent}dd`,
         boxShadow: `0 12px 30px rgba(0,0,0,0.9), 0 0 22px ${frameAccent}45`,
       }}
-      className="effect-banner-slide pointer-events-auto absolute inset-x-2.5 top-[50px] z-40 flex w-auto cursor-pointer items-center gap-2.5 rounded-xl border-2 bg-gradient-to-r from-[#1a1308]/95 via-[#0f1526]/95 to-[#17102a]/95 px-2.5 py-2 text-left backdrop-blur-md transition active:scale-[0.99]"
+      className="effect-banner-slide pointer-events-auto absolute inset-x-3 top-2 z-40 mx-auto flex max-w-md cursor-pointer items-center gap-2.5 rounded-xl border-2 bg-gradient-to-r from-[#1a1308]/95 via-[#0f1526]/95 to-[#17102a]/95 px-2.5 py-2 text-left backdrop-blur-md transition active:scale-[0.99] [@media(max-height:480px)]:inset-x-2 [@media(max-height:480px)]:top-1.5 [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:px-2 [@media(max-height:480px)]:py-1.5"
     >
       {/* Compact Card Mini-Art */}
       <div
-        className="relative flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-slate-950 shadow-inner"
+        className="relative flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-slate-950 shadow-inner [@media(max-height:480px)]:h-9 [@media(max-height:480px)]:w-7"
         style={{
           borderColor: `${frameAccent}aa`,
           background: `radial-gradient(circle at center, ${affinityColor}38 0%, #050812 92%)`,

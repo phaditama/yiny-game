@@ -44,7 +44,11 @@ import { ElementIcon, LevelCrest } from '../components/CardIcons';
 import { MultiverseHubModal } from '../components/MultiverseHubModal';
 import { MuteToggleButton } from '../components/MuteToggleButton';
 import { useUniverse } from '../context/UniverseContext';
-import { CATEGORY_THEMES, ELEMENT_THEMES, getCardVisualTheme } from '../styles';
+import {
+  CATEGORY_THEMES,
+  ELEMENT_THEMES,
+  resolveOption2CardFrame,
+} from '../styles';
 import { DeckCardInspector } from './DeckCardInspector';
 import { ImportExportModal } from './ImportExportModal';
 
@@ -81,7 +85,12 @@ function MiniCardBox({
   onInspect: () => void;
   categoryLabel?: string;
 }) {
-  const theme = getCardVisualTheme(card);
+  const { activeUniverse } = useUniverse();
+  const frame = resolveOption2CardFrame(
+    card,
+    activeUniverse.theme,
+    activeUniverse.getAffinityColor,
+  );
   const elLabel = isUnitCard(card) ? affinityIndexToElement(card.affinityIndex) : null;
   const elTheme = elLabel ? ELEMENT_THEMES[elLabel] : null;
   const catTheme = CATEGORY_THEMES[card.category];
@@ -113,14 +122,29 @@ function MiniCardBox({
 
   return (
     <div
-      className={`relative flex h-[74px] flex-col justify-between overflow-hidden rounded-lg border bg-gradient-to-b p-1 text-left transition ${theme.bg} ${theme.border} ${
+      data-deck-card-tier={frame.tier}
+      style={{
+        borderColor: frame.outerBorder,
+        background: frame.background,
+        boxShadow: frame.boxShadow,
+      }}
+      className={`relative flex h-[86px] flex-col justify-between overflow-hidden rounded-lg border-[1.5px] p-1 text-left transition [@media(max-height:480px)]:h-[72px] ${
         muted ? 'opacity-45' : 'hover:brightness-110 active:scale-[0.97]'
       }`}
     >
+      {(frame.tier === 'SPECIAL' ||
+        frame.tier === 'EVOLVED' ||
+        frame.tier === 'FIELD') && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-[2px] z-[5] rounded-[5px] border"
+          style={{ borderColor: `${frame.innerAccent}88` }}
+        />
+      )}
       <CardArtImage
         imagePath={card.imagePath}
         alt={card.name}
-        scrimClassName="bg-gradient-to-b from-slate-950/75 via-slate-950/25 to-slate-950/90"
+        scrimClassName="bg-gradient-to-b from-slate-950/70 via-slate-950/20 to-slate-950/90"
       />
       <button
         type="button"
@@ -138,15 +162,26 @@ function MiniCardBox({
         <div className="flex items-center justify-between gap-0.5 pr-4">
           {elLabel && elTheme ? (
             <span
-              className={`flex h-3.5 w-3.5 items-center justify-center rounded-full border ${elTheme.medallion}`}
+              className="flex h-3.5 w-3.5 items-center justify-center rounded-full border"
+              style={{
+                borderColor: frame.outerBorder,
+                backgroundColor: `${frame.outerBorder}30`,
+                color: frame.outerBorder,
+              }}
             >
               <ElementIcon element={elLabel} className="h-2.5 w-2.5" />
             </span>
           ) : (
             <span
-              className={`rounded border px-0.5 text-[7px] font-bold uppercase leading-tight ${catTheme.badge}`}
+              className="rounded border bg-slate-950/85 px-1 text-[7px] font-black uppercase leading-tight"
+              style={{ borderColor: `${frame.outerBorder}88`, color: frame.outerBorder }}
             >
               {categoryLabel ?? catTheme.label}
+            </span>
+          )}
+          {frame.tier === 'EVOLVED' && (
+            <span className="rounded bg-slate-950/90 px-0.5 text-[7px] font-black text-amber-200">
+              ♛
             </span>
           )}
           {isUnimplementedCustomEffect(card) && (
@@ -164,7 +199,7 @@ function MiniCardBox({
           {card.name}
         </div>
 
-        <div className="flex items-center justify-between gap-0.5 rounded bg-slate-950/80 px-1 py-0.5 font-mono text-[8px] font-bold">
+        <div className="flex items-center justify-between gap-0.5 rounded bg-slate-950/85 px-1 py-0.5 font-mono text-[8px] font-bold">
           {isUnitCard(card) ? (
             <span className="truncate text-amber-200">
               {card.atk}/{card.def}
@@ -448,111 +483,94 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
     filter.levelBand !== 'ALL';
 
   return (
-    <div className="flex h-full w-full items-center justify-center bg-[#04060c] text-slate-100">
-      <div className="relative flex h-full w-full max-w-[430px] flex-col overflow-hidden border-x border-amber-500/20 bg-gradient-to-b from-[#0b101d] via-[#090d17] to-[#05070e] shadow-[0_0_60px_rgba(0,0,0,0.95)]">
-        {/* === HEADER BAR === */}
-        <header className="shrink-0 border-b border-amber-500/25 bg-slate-950/95 px-2.5 py-2">
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => onBackToBattle(savedDecks)}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[10px] font-extrabold text-slate-200 hover:border-amber-400/60 hover:text-amber-200"
-            >
-              ← Duel
-            </button>
+    <div
+      data-deck-editor="landscape"
+      className="relative flex h-full w-full flex-col overflow-hidden bg-gradient-to-b from-[#0b101d] via-[#090d17] to-[#05070e] text-slate-100"
+    >
+      {/* === COMPACT LANDSCAPE HEADER BAR === */}
+      <header className="shrink-0 border-b border-amber-500/25 bg-slate-950/95 px-3 py-2 [@media(max-height:480px)]:px-2 [@media(max-height:480px)]:py-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onBackToBattle(savedDecks)}
+            className="min-h-[32px] shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[10px] font-extrabold text-slate-200 hover:border-amber-400/60 hover:text-amber-200"
+          >
+            ← Play
+          </button>
 
-            {/* Deck Selector Dropdown */}
-            <select
-              aria-label="Select Deck or Template"
-              value={isSavedInStorage ? workingDeck.id : '__DRAFT__'}
-              onChange={(e) => handleSelectDeckOption(e.target.value)}
-              className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold text-slate-100 focus:border-amber-400 focus:outline-none"
-            >
-              {!isSavedInStorage && (
-                <option value="__DRAFT__">◆ {workingDeck.name} (Unsaved)</option>
-              )}
-              {universeSavedDecks.length > 0 && (
-                <optgroup label="Saved Custom Decks">
-                  {universeSavedDecks.map((d) => {
-                    const v = validateCustomDeck(d, activeUniverse.getCardById);
-                    return (
-                      <option key={d.id} value={d.id}>
-                        {v.valid ? '✓' : '⚠'} {d.name} ({d.reserveCardIds.length}+
-                        {d.evolutionCardIds.length})
-                      </option>
-                    );
-                  })}
-                </optgroup>
-              )}
-              <optgroup label="Create / Clone Template">
-                <option value="__NEW__">+ New Empty Deck</option>
-                {activeUniverse.starterDecks.map((starter) => (
-                  <option key={starter.id} value={`__CLONE__:${starter.id}`}>
-                    ⧉ Clone: {starter.name}
-                  </option>
-                ))}
+          {/* Deck Selector Dropdown */}
+          <select
+            aria-label="Select Deck or Template"
+            value={isSavedInStorage ? workingDeck.id : '__DRAFT__'}
+            onChange={(e) => handleSelectDeckOption(e.target.value)}
+            className="min-h-[32px] min-w-[140px] max-w-[240px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold text-slate-100 focus:border-amber-400 focus:outline-none"
+          >
+            {!isSavedInStorage && (
+              <option value="__DRAFT__">◆ {workingDeck.name} (Unsaved)</option>
+            )}
+            {universeSavedDecks.length > 0 && (
+              <optgroup label="Saved Custom Decks">
+                {universeSavedDecks.map((d) => {
+                  const v = validateCustomDeck(d, activeUniverse.getCardById);
+                  return (
+                    <option key={d.id} value={d.id}>
+                      {v.valid ? '✓' : '⚠'} {d.name} ({d.reserveCardIds.length}+
+                      {d.evolutionCardIds.length})
+                    </option>
+                  );
+                })}
               </optgroup>
-            </select>
+            )}
+            <optgroup label="Create / Clone Template">
+              <option value="__NEW__">+ New Empty Deck</option>
+              {activeUniverse.starterDecks.map((starter) => (
+                <option key={starter.id} value={`__CLONE__:${starter.id}`}>
+                  ⧉ Clone: {starter.name}
+                </option>
+              ))}
+            </optgroup>
+          </select>
 
-            <button
-              type="button"
-              onClick={() => setHubOpen(true)}
-              title="Open Multiverse Hub"
-              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/45 bg-slate-900 px-2 py-0.5 text-[8.5px] font-extrabold text-amber-200 hover:border-amber-300"
-            >
-              <span
-                className="inline-block h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: activeUniverse.theme.borderAccent }}
-              />
-              <span className="max-w-[74px] truncate">
-                {activeUniverse.manifest.title}
-              </span>
-              {activeOverrideId && (
-                <span className="rounded bg-fuchsia-600/80 px-1 text-[7px] font-black text-white">
-                  DEV
-                </span>
-              )}
-            </button>
+          {/* Deck Name Input */}
+          <input
+            type="text"
+            value={workingDeck.name}
+            onChange={(e) => {
+              setWorkingDeck((prev) => ({ ...prev, name: e.target.value }));
+              setIsDirty(true);
+            }}
+            placeholder="Deck Name"
+            maxLength={32}
+            className="min-h-[32px] min-w-[110px] flex-1 rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1 text-xs font-bold text-amber-100 focus:border-amber-400 focus:outline-none"
+          />
 
-            <span
-              title={
-                [...validation.errors, ...(validation.warnings ?? [])].join('\n') ||
-                'Legal Deck'
-              }
-              className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-extrabold ${
-                !validation.valid
-                  ? 'border-rose-400/60 bg-rose-950/70 text-rose-200'
-                  : (validation.warnings?.length ?? 0) > 0
-                    ? 'border-amber-400/70 bg-amber-950/70 text-amber-200'
-                    : 'border-emerald-400/60 bg-emerald-950/70 text-emerald-200'
-              }`}
-            >
-              {!validation.valid
-                ? '⚠ Invalid'
+          {/* Validation Status Pill */}
+          <span
+            title={
+              [...validation.errors, ...(validation.warnings ?? [])].join('\n') ||
+              'Legal Deck'
+            }
+            className={`shrink-0 rounded-full border px-2 py-1 text-[9.5px] font-extrabold ${
+              !validation.valid
+                ? 'border-rose-400/60 bg-rose-950/70 text-rose-200'
                 : (validation.warnings?.length ?? 0) > 0
-                  ? '⚠ Needs Code'
-                  : '✓ Legal'}
-            </span>
-            <MuteToggleButton />
-          </div>
+                  ? 'border-amber-400/70 bg-amber-950/70 text-amber-200'
+                  : 'border-emerald-400/60 bg-emerald-950/70 text-emerald-200'
+            }`}
+          >
+            {!validation.valid
+              ? '⚠ Invalid'
+              : (validation.warnings?.length ?? 0) > 0
+                ? '⚠ Needs Code'
+                : '✓ Legal'}
+          </span>
 
-          {/* Deck Name Editor + Action Controls */}
-          <div className="mt-1.5 flex items-center gap-1.5">
-            <input
-              type="text"
-              value={workingDeck.name}
-              onChange={(e) => {
-                setWorkingDeck((prev) => ({ ...prev, name: e.target.value }));
-                setIsDirty(true);
-              }}
-              placeholder="Deck Name"
-              maxLength={32}
-              className="min-w-0 flex-1 rounded-md border border-slate-800 bg-slate-900/90 px-2 py-1 text-xs font-bold text-amber-100 focus:border-amber-400 focus:outline-none"
-            />
+          {/* Deck Actions */}
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={handleSave}
-              className={`rounded-md border px-2 py-1 text-[10px] font-extrabold transition ${
+              className={`min-h-[32px] rounded-lg border px-2.5 py-1 text-[10px] font-extrabold transition ${
                 isDirty
                   ? 'border-amber-300 bg-amber-600 text-white shadow'
                   : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-amber-400/60'
@@ -564,7 +582,7 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
               type="button"
               onClick={handleCloneCurrent}
               title="Clone Current Deck"
-              className="rounded-md border border-slate-700 bg-slate-900 px-1.5 py-1 text-[10px] font-bold text-slate-300 hover:border-cyan-400/60 hover:text-cyan-200"
+              className="min-h-[32px] rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-bold text-slate-300 hover:border-cyan-400/60 hover:text-cyan-200"
             >
               Clone
             </button>
@@ -572,7 +590,7 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
               type="button"
               onClick={() => setImportExportOpen(true)}
               title="Import or Export Deck JSON"
-              className="rounded-md border border-slate-700 bg-slate-900 px-1.5 py-1 text-[10px] font-bold text-slate-300 hover:border-amber-400/60 hover:text-amber-200"
+              className="min-h-[32px] rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-bold text-slate-300 hover:border-amber-400/60 hover:text-amber-200"
             >
               JSON
             </button>
@@ -580,30 +598,61 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
               type="button"
               onClick={handleDeleteCurrent}
               title="Delete Deck"
-              className="rounded-md border border-rose-500/40 bg-rose-950/50 px-1.5 py-1 text-[10px] font-bold text-rose-300 hover:bg-rose-900/60"
+              className="min-h-[32px] rounded-lg border border-rose-500/40 bg-rose-950/50 px-2 py-1 text-[10px] font-bold text-rose-300 hover:bg-rose-900/60"
             >
               Del
             </button>
+            <button
+              type="button"
+              onClick={() => setHubOpen(true)}
+              title="Open Multiverse Hub"
+              className="yiny-compact-hide inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg border border-amber-400/45 bg-slate-900 px-2 py-1 text-[9px] font-extrabold text-amber-200 hover:border-amber-300"
+            >
+              <span
+                className="inline-block h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: activeUniverse.theme.borderAccent }}
+              />
+              <span className="max-w-[82px] truncate">
+                {activeUniverse.manifest.title}
+              </span>
+              {activeOverrideId && (
+                <span className="rounded bg-fuchsia-600/80 px-1 text-[7px] font-black text-white">
+                  DEV
+                </span>
+              )}
+            </button>
+            <span className="yiny-compact-hide">
+              <MuteToggleButton />
+            </span>
           </div>
+        </div>
 
-          {!validation.valid && validation.shortReason && (
-            <div className="mt-1 rounded border border-rose-500/35 bg-rose-950/40 px-2 py-0.5 text-[10px] font-semibold text-rose-200">
-              ⚠ {validation.shortReason}
-            </div>
-          )}
-        </header>
-
-        {/* Floating Toast */}
-        {toast && (
-          <div className="pointer-events-none absolute inset-x-4 top-[106px] z-40 rounded-lg border border-amber-400/70 bg-slate-950/95 px-3 py-1.5 text-center text-[11px] font-bold text-amber-200 shadow-xl">
-            {toast}
+        {!validation.valid && validation.shortReason && (
+          <div className="mt-1 rounded border border-rose-500/35 bg-rose-950/40 px-2 py-0.5 text-[10px] font-semibold text-rose-200">
+            ⚠ {validation.shortReason}
           </div>
         )}
+      </header>
 
-        {/* === TOP PANE: CURRENT DECK (Reserve Grid + Evolution Strip + Toggleable Stats) === */}
-        <section className="flex h-[42%] shrink-0 flex-col border-b-2 border-amber-500/30 bg-slate-950/60">
-          <div className="flex items-center justify-between border-b border-slate-800/80 px-2.5 py-1">
-            <div className="flex items-center gap-2 text-[10px] font-extrabold">
+      {/* Floating Toast */}
+      {toast && (
+        <div className="pointer-events-none absolute left-1/2 top-14 z-40 -translate-x-1/2 rounded-lg border border-amber-400/70 bg-slate-950/95 px-3.5 py-1.5 text-center text-[11px] font-bold text-amber-200 shadow-xl">
+          {toast}
+        </div>
+      )}
+
+      {/* === HORIZONTAL 2-COLUMN LANDSCAPE SPLIT VIEW (48% Active Deck | 52% Card Library) === */}
+      <div
+        data-deck-split="horizontal"
+        className="grid min-h-0 flex-1 grid-cols-[minmax(0,48%)_minmax(0,52%)] overflow-hidden"
+      >
+        {/* === LEFT PANE (~48%): ACTIVE DECK BUILDER === */}
+        <section
+          data-deck-pane="active"
+          className="flex min-h-0 min-w-0 flex-col border-r border-amber-500/25 bg-slate-950/60"
+        >
+          <div className="flex shrink-0 items-center justify-between gap-1.5 border-b border-slate-800/80 px-2.5 py-1.5 [@media(max-height:480px)]:py-1">
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold">
               <span
                 className={
                   stats.reserveCount >= MIN_RESERVE_DECK_SIZE &&
@@ -612,23 +661,25 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
                     : 'text-amber-300'
                 }
               >
-                Reserve: {stats.reserveCount} / {MIN_RESERVE_DECK_SIZE}–
+                Reserve: {stats.reserveCount}/{MIN_RESERVE_DECK_SIZE}–
                 {MAX_RESERVE_DECK_SIZE}
               </span>
               <span className="text-slate-600">•</span>
               <span className="text-violet-300">
-                Evo: {stats.evolutionCount} / {MAX_EVOLUTION_DECK_SIZE}
+                Evo: {stats.evolutionCount}/{MAX_EVOLUTION_DECK_SIZE}
               </span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-[9px] text-slate-500">Tap to remove</span>
+              <span className="yiny-compact-hide text-[9px] text-slate-500">
+                Tap to remove
+              </span>
               <button
                 type="button"
                 onClick={() => setShowStats((v) => !v)}
-                className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${
+                className={`min-h-[28px] rounded-md border px-2 py-0.5 text-[9.5px] font-bold ${
                   showStats
                     ? 'border-amber-400/70 bg-amber-950/60 text-amber-200'
-                    : 'border-slate-700 bg-slate-900 text-slate-300'
+                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
                 }`}
               >
                 📊 Stats
@@ -636,9 +687,9 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
             </div>
           </div>
 
-          {/* Toggleable Mini Deck Stats Strip */}
+          {/* Toggleable Compact Deck Curve & Affinity Summary */}
           {showStats && (
-            <div className="border-b border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-[9.5px]">
+            <div className="shrink-0 border-b border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-[9.5px]">
               <div className="flex flex-wrap items-center justify-between gap-1 text-slate-200">
                 <span>
                   Units: <b>{stats.totalUnits}</b> (Lv1–4:{' '}
@@ -672,14 +723,14 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
             </div>
           )}
 
-          {/* Reserve Zone Grid */}
-          <div className="hand-scroll flex-1 overflow-y-auto px-2 py-1.5">
+          {/* Reserve Zone Scrollable Card Grid */}
+          <div className="hand-scroll min-h-0 flex-1 overflow-y-auto px-2 py-1.5">
             {reserveStacks.length === 0 ? (
-              <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-slate-800 text-xs text-slate-500">
-                Tap cards in the Library below to build your Reserve Zone (20–30)
+              <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-slate-800 px-3 text-center text-xs text-slate-500">
+                Tap cards in the Catalog on the right to build your Reserve Zone (20–30)
               </div>
             ) : (
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-3 gap-1.5 lg:grid-cols-4 2xl:grid-cols-5 [@media(max-height:480px)]:grid-cols-3">
                 {reserveStacks.map(({ card, quantity }) => (
                   <MiniCardBox
                     key={card.id}
@@ -695,60 +746,75 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
           </div>
 
           {/* Dedicated Evolution Zone Strip */}
-          <div className="shrink-0 border-t border-violet-500/25 bg-violet-950/20 px-2 py-1">
+          <div className="shrink-0 border-t border-amber-400/25 bg-slate-950/85 px-2 py-1.5 [@media(max-height:480px)]:py-1">
             <div className="flex items-center gap-1.5">
-              <div className="shrink-0 text-[8.5px] font-extrabold uppercase tracking-wider text-violet-300">
+              <div className="shrink-0 text-[8.5px] font-extrabold uppercase tracking-wider text-amber-200/90">
                 Evo
                 <br />
                 {stats.evolutionCount}/{MAX_EVOLUTION_DECK_SIZE}
               </div>
               <div className="hand-scroll flex flex-1 gap-1.5 overflow-x-auto pb-0.5">
                 {evolutionStacks.length === 0 ? (
-                  <div className="flex h-[40px] w-full items-center justify-center rounded border border-dashed border-violet-500/30 text-[10px] text-violet-300/60">
+                  <div className="flex h-[40px] w-full items-center justify-center rounded border border-dashed border-amber-400/30 text-[10px] text-slate-400">
                     Evolution Zone (0–5 Evolved Units)
                   </div>
                 ) : (
-                  evolutionStacks.map(({ card, quantity }) => (
-                    <div
-                      key={card.id}
-                      className="relative flex h-[40px] min-w-[122px] shrink-0 items-center justify-between gap-1 rounded-md border border-violet-400/70 bg-gradient-to-r from-violet-950 via-indigo-950 to-slate-950 px-2 pr-6 text-left"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveCard(card.id, 'evolution')}
-                        className="min-w-0 flex-1 text-left"
+                  evolutionStacks.map(({ card, quantity }) => {
+                    const evoFrame = resolveOption2CardFrame(
+                      card,
+                      activeUniverse.theme,
+                      activeUniverse.getAffinityColor,
+                    );
+                    return (
+                      <div
+                        key={card.id}
+                        style={{
+                          borderColor: evoFrame.outerBorder,
+                          background: evoFrame.background,
+                          boxShadow: 'inset 0 0 0 1px rgba(229,192,123,0.55)',
+                        }}
+                        className="relative flex h-[40px] min-w-[126px] shrink-0 items-center justify-between gap-1 rounded-md border px-2 pr-6 text-left"
                       >
-                        <div className="truncate text-[9.5px] font-bold text-violet-100">
-                          {card.name}
-                        </div>
-                        {isUnitCard(card) && (
-                          <div className="font-mono text-[8px] text-amber-200">
-                            ◆{card.level} • {card.atk}/{card.def}
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveCard(card.id, 'evolution')}
+                          className="min-w-0 flex-1 text-left"
+                        >
+                          <div className="truncate text-[9.5px] font-bold text-amber-50">
+                            ♛ {card.name}
                           </div>
-                        )}
-                      </button>
-                      <span className="rounded bg-violet-500/30 px-1 font-mono text-[9px] font-black text-violet-100">
-                        ×{quantity}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setInspectedCard(card)}
-                        className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full border border-violet-400/60 bg-slate-950 text-[8px] font-black text-violet-200"
-                      >
-                        i
-                      </button>
-                    </div>
-                  ))
+                          {isUnitCard(card) && (
+                            <div className="font-mono text-[8px] text-amber-200">
+                              ◆{card.level} • {card.atk}/{card.def}
+                            </div>
+                          )}
+                        </button>
+                        <span className="rounded bg-slate-950/80 px-1 font-mono text-[9px] font-black text-amber-200">
+                          ×{quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setInspectedCard(card)}
+                          className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full border border-amber-300/60 bg-slate-950 text-[8px] font-black text-amber-200"
+                        >
+                          i
+                        </button>
+                      </div>
+                    );
+                  })
                 )}
               </div>
             </div>
           </div>
         </section>
 
-        {/* === BOTTOM PANE: CARD LIBRARY (Search + Filter Pills + Sort + Add Grid) === */}
-        <section className="flex min-h-0 flex-1 flex-col bg-slate-950/90">
-          {/* Search + Sort Bar */}
-          <div className="shrink-0 space-y-1.5 border-b border-slate-800/80 px-2.5 py-1.5">
+        {/* === RIGHT PANE (~52%): CARD LIBRARY / CATALOG === */}
+        <section
+          data-deck-pane="catalog"
+          className="flex min-h-0 min-w-0 flex-col bg-slate-950/90"
+        >
+          {/* Search + Filter Pills + Sort Controls */}
+          <div className="shrink-0 space-y-1.5 border-b border-slate-800/80 px-2.5 py-1.5 [@media(max-height:480px)]:space-y-1 [@media(max-height:480px)]:py-1">
             <div className="flex items-center gap-1.5">
               <input
                 type="search"
@@ -757,12 +823,12 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
                   setFilter((prev) => ({ ...prev, search: e.target.value }))
                 }
                 placeholder="Search card name, effect, tag..."
-                className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                className="min-h-[32px] min-w-0 flex-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowMoreFilters((v) => !v)}
-                className={`shrink-0 rounded-lg border px-2 py-1 text-[10px] font-bold ${
+                className={`min-h-[32px] shrink-0 rounded-lg border px-2.5 py-1 text-[10px] font-bold ${
                   showMoreFilters ||
                   filter.race !== 'ALL' ||
                   filter.levelBand !== 'ALL'
@@ -783,7 +849,7 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
                   onClick={() =>
                     setFilter((prev) => ({ ...prev, category: c.id }))
                   }
-                  className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-bold transition ${
+                  className={`shrink-0 rounded-full border px-2 py-0.5 text-[9.5px] font-bold transition ${
                     filter.category === c.id
                       ? 'border-amber-400 bg-amber-500/25 text-amber-100'
                       : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200'
@@ -804,7 +870,7 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
                     onClick={() =>
                       setFilter((prev) => ({ ...prev, element: el.id }))
                     }
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-bold transition ${
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[9.5px] font-bold transition ${
                       filter.element === el.id
                         ? 'border-cyan-400 bg-cyan-500/25 text-cyan-100'
                         : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200'
@@ -843,7 +909,7 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
               </div>
             </div>
 
-            {/* Expandable Row 3: Level Band + Race Pills */}
+            {/* Expandable Row 3: Level Band + Tag Pills */}
             {showMoreFilters && (
               <div className="space-y-1 border-t border-slate-800/80 pt-1">
                 <div className="hand-scroll flex gap-1 overflow-x-auto pb-0.5">
@@ -895,20 +961,20 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
             )}
           </div>
 
-          {/* Card Library Grid */}
-          <div className="hand-scroll flex-1 overflow-y-auto px-2 py-1.5">
+          {/* Card Library Scrollable Grid */}
+          <div className="hand-scroll min-h-0 flex-1 overflow-y-auto px-2.5 py-1.5">
             <div className="mb-1 flex items-center justify-between text-[9px] text-slate-500">
               <span>
-                Library ({filteredLibrary.length} / {libraryCards.length} unique cards)
+                Catalog ({filteredLibrary.length}/{libraryCards.length} unique)
               </span>
-              <span>Tap to add • Hold or &ldquo;i&rdquo; to inspect</span>
+              <span>Tap to add • &ldquo;i&rdquo; to inspect</span>
             </div>
             {filteredLibrary.length === 0 ? (
               <div className="mt-6 text-center text-xs text-slate-500">
                 No cards match your current filters.
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-1.5 pb-4">
+              <div className="grid grid-cols-3 gap-1.5 pb-4 lg:grid-cols-4 2xl:grid-cols-5 [@media(max-height:480px)]:grid-cols-3">
                 {filteredLibrary.map((card) => {
                   const copies = getCardCopyCountById(workingDeck, card.id);
                   const addCheck = canAddCardToDeck(workingDeck, card.id);
@@ -928,28 +994,28 @@ export function DeckEditorApp({ onBackToBattle }: DeckEditorAppProps) {
             )}
           </div>
         </section>
-
-        {/* Modals & Drawers */}
-        <DeckCardInspector
-          card={inspectedCard}
-          deck={workingDeck}
-          onClose={() => setInspectedCard(null)}
-          onAdd={handleAddCard}
-          onRemove={handleRemoveCard}
-        />
-
-        <ImportExportModal
-          open={importExportOpen}
-          deck={workingDeck}
-          onClose={() => setImportExportOpen(false)}
-          onImportDeck={handleImportDeck}
-        />
-
-        <MultiverseHubModal
-          open={hubOpen}
-          onClose={() => setHubOpen(false)}
-        />
       </div>
+
+      {/* Modals & Drawers */}
+      <DeckCardInspector
+        card={inspectedCard}
+        deck={workingDeck}
+        onClose={() => setInspectedCard(null)}
+        onAdd={handleAddCard}
+        onRemove={handleRemoveCard}
+      />
+
+      <ImportExportModal
+        open={importExportOpen}
+        deck={workingDeck}
+        onClose={() => setImportExportOpen(false)}
+        onImportDeck={handleImportDeck}
+      />
+
+      <MultiverseHubModal
+        open={hubOpen}
+        onClose={() => setHubOpen(false)}
+      />
     </div>
   );
 }

@@ -26,7 +26,7 @@ import {
   getOccupiedDeploymentSlots,
   opponentId,
 } from '../helpers';
-import { CATEGORY_THEMES, ELEMENT_THEMES } from '../styles';
+import { CATEGORY_THEMES, ELEMENT_THEMES, resolveOption2CardFrame } from '../styles';
 import type { InspectedLocation } from '../types';
 import {
   ElementIcon,
@@ -423,17 +423,18 @@ export function CardInspectorDrawer({
 
   if (!cardId) return null;
 
-  // Concealed / Set opponent card view
+  // Concealed / Set opponent card view (centered landscape dialog)
   if (hiddenFromViewer) {
     return (
-      <>
+      <div
+        data-card-inspector-drawer="true"
+        onClick={onClose}
+        className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm"
+      >
         <div
-          aria-hidden="true"
-          onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/40"
-        />
-        <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] animate-in slide-in-from-bottom duration-150">
-          <div className="rounded-t-2xl border-t border-indigo-400/40 bg-slate-950/95 p-4 shadow-2xl backdrop-blur">
+          onClick={(e) => e.stopPropagation()}
+          className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,520px)] overflow-y-auto rounded-2xl border border-indigo-400/50 bg-slate-950/95 p-4 shadow-2xl backdrop-blur"
+        >
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
@@ -455,18 +456,22 @@ export function CardInspectorDrawer({
           </div>
           <p className="mt-2 text-xs leading-relaxed text-slate-400">
             {inspected.kind === 'DEPLOYMENT'
-              ? 'This enemy unit is Concealed face-down in Defense Stance. Its stats and Element are revealed during Combat Step 3 or when manually flipped.'
+              ? 'This enemy unit is Concealed face-down in Defense Stance. Its stats and Affinity are revealed during Combat Step 3 or when manually flipped.'
               : isVsAi
                 ? 'This enemy card is Set face-down in the Strategy Zone and may activate when its condition is met.'
                 : 'This enemy card is Set face-down in the Strategy Zone. Swap player perspective in Hotseat mode to inspect it as its owner.'}
           </p>
         </div>
       </div>
-      </>
     );
   }
 
   const card = activeUniverse.requireCardById(cardId);
+  const frame = resolveOption2CardFrame(
+    card,
+    activeUniverse.theme,
+    activeUniverse.getAffinityColor,
+  );
   const elLabel = isUnitCard(card) ? affinityIndexToElement(card.affinityIndex) : null;
   const displayAffinity = isUnitCard(card)
     ? activeUniverse.getAffinityLabel(card.affinityIndex)
@@ -503,189 +508,210 @@ export function CardInspectorDrawer({
   const effDef = stats?.def ?? baseDef;
 
   return (
-    <>
+    <div
+      data-card-inspector-drawer="true"
+      onClick={onClose}
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm"
+    >
       <div
-        aria-hidden="true"
-        onClick={onClose}
-        className="fixed inset-0 z-40 bg-black/40"
-      />
-      <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px]">
-        <div className="rounded-t-2xl border-t border-amber-400/40 bg-gradient-to-b from-slate-900 via-slate-950 to-black p-3.5 shadow-[0_-10px_35px_rgba(0,0,0,0.8)]">
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          borderColor: frame.outerBorder,
+          background: frame.background,
+          boxShadow: `${frame.boxShadow}, 0 20px 55px rgba(0,0,0,0.92)`,
+        }}
+        className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,620px)] overflow-y-auto rounded-2xl border-2 p-4 [@media(max-height:480px)]:p-3"
+      >
         {/* Header */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300/80">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300/85">
               {subtitle}
             </p>
             <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
               <h3 className="truncate text-base font-extrabold text-slate-50">
                 {card.name}
               </h3>
+              {frame.tier === 'EVOLVED' && (
+                <span className="rounded border border-amber-200/75 bg-amber-500/20 px-1.5 py-0.5 text-[8px] font-black uppercase text-amber-100">
+                  ♛ EVO
+                </span>
+              )}
               {isUnitCard(card) && <LevelCrest level={card.level} />}
-            </div>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
-              <span className={`rounded border px-1.5 py-0.5 font-bold ${catTheme.badge}`}>
-                {displayCategory}
-                {displaySubtype && displaySubtype !== displayCategory
-                  ? ` • ${displaySubtype}`
-                  : ''}
-              </span>
-              {elTheme && elLabel && displayAffinity && (
-                <span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-bold ${elTheme.badge}`}>
-                  <ElementIcon element={elLabel} className="h-3 w-3" />
-                  {displayAffinity}
-                </span>
-              )}
-              {displayTag && (
-                <span className="rounded border border-slate-700 bg-slate-800/80 px-1.5 py-0.5 font-semibold text-slate-300">
-                  {displayTag}
-                </span>
-              )}
-              {isUnimplementedCustomEffect(card) && (
-                <span className="rounded border border-amber-400/70 bg-amber-950/70 px-1.5 py-0.5 font-bold text-amber-200">
-                  ⚠ Needs Engine Code
-                </span>
-              )}
             </div>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-bold text-slate-300 hover:border-slate-500 hover:text-white"
+            className="min-h-[30px] shrink-0 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-bold text-slate-300 hover:border-slate-500 hover:text-white"
           >
             ✕
           </button>
         </div>
 
-        {/* Optional WebP Artwork Banner */}
-        {card.imagePath && (
-          <div className="relative mt-2 h-28 w-full overflow-hidden rounded-lg border border-amber-400/35 bg-slate-950">
-            <CardArtImage imagePath={card.imagePath} alt={card.name} />
-          </div>
-        )}
+        {/* Landscape 2-Column Detail Grid */}
+        <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-[205px_1fr]">
+          {/* Left: Art + Live Stats */}
+          <div className="space-y-2">
+            {card.imagePath && (
+              <div
+                className="relative aspect-[16/11] w-full overflow-hidden rounded-lg border bg-slate-950"
+                style={{ borderColor: `${frame.outerBorder}88` }}
+              >
+                <CardArtImage imagePath={card.imagePath} alt={card.name} />
+              </div>
+            )}
 
-        {/* Live Stats + Stance + Relic Tether Info */}
-        {isUnitCard(card) && (
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-1.5 font-mono text-xs">
-            <div className="flex items-center gap-3">
-              <div className="inline-flex items-center gap-1">
-                <SwordIcon className="h-3 w-3 text-amber-300" />
-                <span className="text-[10px] text-slate-400">ATK </span>
-                <span
-                  className={`font-extrabold ${
-                    effAtk! > baseAtk!
-                      ? 'text-emerald-300'
-                      : effAtk! < baseAtk!
-                        ? 'text-rose-400'
-                        : 'text-white'
-                  }`}
-                >
-                  {effAtk}
-                </span>
-                {effAtk !== baseAtk && (
-                  <span className="ml-0.5 text-[10px] text-slate-500">
-                    ({baseAtk})
+            {isUnitCard(card) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/90 px-3 py-1.5 font-mono text-xs">
+                <div className="flex items-center gap-3">
+                  <div className="inline-flex items-center gap-1">
+                    <SwordIcon className="h-3 w-3 text-amber-300" />
+                    <span className="text-[10px] text-slate-400">ATK </span>
+                    <span
+                      className={`font-extrabold ${
+                        effAtk! > baseAtk!
+                          ? 'text-emerald-300'
+                          : effAtk! < baseAtk!
+                            ? 'text-rose-400'
+                            : 'text-white'
+                      }`}
+                    >
+                      {effAtk}
+                    </span>
+                    {effAtk !== baseAtk && (
+                      <span className="ml-0.5 text-[10px] text-slate-500">
+                        ({baseAtk})
+                      </span>
+                    )}
+                  </div>
+                  <div className="inline-flex items-center gap-1">
+                    <ShieldIcon className="h-3 w-3 text-cyan-300" />
+                    <span className="text-[10px] text-slate-400">DEF </span>
+                    <span
+                      className={`font-extrabold ${
+                        effDef! > baseDef!
+                          ? 'text-cyan-300'
+                          : effDef! < baseDef!
+                            ? 'text-rose-400'
+                            : 'text-white'
+                      }`}
+                    >
+                      {effDef}
+                    </span>
+                    {effDef !== baseDef && (
+                      <span className="ml-0.5 text-[10px] text-slate-500">
+                        ({baseDef})
+                      </span>
+                    )}
+                  </div>
+                </div>
+                {unitStance && (
+                  <span className="font-sans text-[10px] font-semibold text-slate-300">
+                    {unitStance}
                   </span>
                 )}
               </div>
-              <div className="inline-flex items-center gap-1">
-                <ShieldIcon className="h-3 w-3 text-cyan-300" />
-                <span className="text-[10px] text-slate-400">DEF </span>
-                <span
-                  className={`font-extrabold ${
-                    effDef! > baseDef!
-                      ? 'text-cyan-300'
-                      : effDef! < baseDef!
-                        ? 'text-rose-400'
-                        : 'text-white'
-                  }`}
-                >
-                  {effDef}
-                </span>
-                {effDef !== baseDef && (
-                  <span className="ml-0.5 text-[10px] text-slate-500">
-                    ({baseDef})
-                  </span>
-                )}
-              </div>
-            </div>
-            {unitStance && (
-              <span className="font-sans text-[10px] font-semibold text-slate-300">
-                {unitStance}
-              </span>
             )}
           </div>
-        )}
 
-        {equippedRelicNames.length > 0 && (
-          <div className="mt-1.5 flex items-center gap-1.5 rounded-md border border-yellow-400/40 bg-yellow-950/30 px-2.5 py-1 text-[11px] font-semibold text-yellow-200">
-            <RelicBadgeIcon className="h-3.5 w-3.5 shrink-0 text-yellow-300" />
-            <span>Equipped Relic: {equippedRelicNames.join(', ')} (tether highlighted)</span>
-          </div>
-        )}
+          {/* Right: Badges + Tether/Set Info + Rules Text + Actions */}
+          <div className="flex min-w-0 flex-col justify-between gap-2">
+            <div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                <span className={`rounded border px-1.5 py-0.5 font-bold ${catTheme.badge}`}>
+                  {displayCategory}
+                  {displaySubtype && displaySubtype !== displayCategory
+                    ? ` • ${displaySubtype}`
+                    : ''}
+                </span>
+                {elTheme && elLabel && displayAffinity && (
+                  <span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-bold ${elTheme.badge}`}>
+                    <ElementIcon element={elLabel} className="h-3 w-3" />
+                    {displayAffinity}
+                  </span>
+                )}
+                {displayTag && (
+                  <span className="rounded border border-slate-700 bg-slate-900/90 px-1.5 py-0.5 font-semibold text-slate-300">
+                    {displayTag}
+                  </span>
+                )}
+                {isUnimplementedCustomEffect(card) && (
+                  <span className="rounded border border-amber-400/70 bg-amber-950/70 px-1.5 py-0.5 font-bold text-amber-200">
+                    ⚠ Needs Engine Code
+                  </span>
+                )}
+              </div>
 
-        {equippedUnitName && (
-          <div className="mt-1.5 flex items-center gap-1.5 rounded-md border border-yellow-400/40 bg-yellow-950/30 px-2.5 py-1 text-[11px] font-semibold text-yellow-200">
-            <RelicBadgeIcon className="h-3.5 w-3.5 shrink-0 text-yellow-300" />
-            <span>Tethered to: {equippedUnitName}</span>
-          </div>
-        )}
+              {equippedRelicNames.length > 0 && (
+                <div className="mt-1.5 flex items-center gap-1.5 rounded-md border border-yellow-400/40 bg-yellow-950/30 px-2.5 py-1 text-[11px] font-semibold text-yellow-200">
+                  <RelicBadgeIcon className="h-3.5 w-3.5 shrink-0 text-yellow-300" />
+                  <span>Equipped Relic: {equippedRelicNames.join(', ')}</span>
+                </div>
+              )}
 
-        {setTurnInfo && (
-          <div className="mt-1.5 rounded-md border border-fuchsia-400/30 bg-fuchsia-950/30 px-2.5 py-1 text-[11px] font-semibold text-fuchsia-200">
-            ❖ {setTurnInfo}
-          </div>
-        )}
+              {equippedUnitName && (
+                <div className="mt-1.5 flex items-center gap-1.5 rounded-md border border-yellow-400/40 bg-yellow-950/30 px-2.5 py-1 text-[11px] font-semibold text-yellow-200">
+                  <RelicBadgeIcon className="h-3.5 w-3.5 shrink-0 text-yellow-300" />
+                  <span>Tethered to: {equippedUnitName}</span>
+                </div>
+              )}
 
-        {/* Effect / Lore Text */}
-        <p className="mt-2 rounded-lg border border-slate-800/90 bg-slate-950/80 p-2.5 text-xs leading-relaxed text-slate-200">
-          {displayText}
-        </p>
+              {setTurnInfo && (
+                <div className="mt-1.5 rounded-md border border-pink-400/40 bg-pink-950/30 px-2.5 py-1 text-[11px] font-semibold text-pink-200">
+                  ❖ {setTurnInfo}
+                </div>
+              )}
 
-        {/* Contextual Actions */}
-        {actions.length > 0 && (
-          <div className="mt-3 flex flex-col gap-1.5">
-            <div className="grid grid-cols-2 gap-2">
-              {actions.map((act) => {
-                const style =
-                  act.variant === 'primary'
-                    ? 'border-cyan-400/70 bg-cyan-600/80 hover:bg-cyan-500 text-white'
-                    : act.variant === 'gold'
-                      ? 'border-amber-400/80 bg-amber-600/85 hover:bg-amber-500 text-white'
-                      : act.variant === 'danger'
-                        ? 'border-rose-400/80 bg-rose-600/85 hover:bg-rose-500 text-white'
-                        : 'border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-100';
-                return (
-                  <button
-                    key={act.id}
-                    type="button"
-                    disabled={act.disabled}
-                    onClick={act.onTrigger}
-                    className={`flex flex-col items-center justify-center rounded-lg border px-3 py-2 text-center transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
-                      actions.length === 1 ? 'col-span-2' : ''
-                    } ${style}`}
-                  >
-                    <span className="text-xs font-extrabold">{act.label}</span>
-                    {act.disabled && act.disabledReason ? (
-                      <span className="mt-0.5 text-[9px] leading-tight text-slate-200/90">
-                        {act.disabledReason}
-                      </span>
-                    ) : (
-                      act.sublabel && (
-                        <span className="mt-0.5 text-[9px] leading-tight opacity-85">
-                          {act.sublabel}
-                        </span>
-                      )
-                    )}
-                  </button>
-                );
-              })}
+              {/* Effect / Lore Text */}
+              <p className="mt-2 rounded-lg border border-slate-800/90 bg-slate-950/90 p-2.5 text-xs leading-relaxed text-slate-200">
+                {displayText}
+              </p>
             </div>
+
+            {/* Contextual Actions */}
+            {actions.length > 0 && (
+              <div className="grid grid-cols-2 gap-2">
+                {actions.map((act) => {
+                  const style =
+                    act.variant === 'primary'
+                      ? 'border-cyan-400/70 bg-cyan-600/80 hover:bg-cyan-500 text-white'
+                      : act.variant === 'gold'
+                        ? 'border-amber-400/80 bg-amber-600/85 hover:bg-amber-500 text-white'
+                        : act.variant === 'danger'
+                          ? 'border-rose-400/80 bg-rose-600/85 hover:bg-rose-500 text-white'
+                          : 'border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-100';
+                  return (
+                    <button
+                      key={act.id}
+                      type="button"
+                      disabled={act.disabled}
+                      onClick={act.onTrigger}
+                      className={`flex min-h-[36px] flex-col items-center justify-center rounded-lg border px-3 py-1.5 text-center transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
+                        actions.length === 1 ? 'col-span-2' : ''
+                      } ${style}`}
+                    >
+                      <span className="text-xs font-extrabold">{act.label}</span>
+                      {act.disabled && act.disabledReason ? (
+                        <span className="mt-0.5 text-[9px] leading-tight text-slate-200/90">
+                          {act.disabledReason}
+                        </span>
+                      ) : (
+                        act.sublabel && (
+                          <span className="mt-0.5 text-[9px] leading-tight opacity-85">
+                            {act.sublabel}
+                          </span>
+                        )
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </div>
-    </>
   );
 }

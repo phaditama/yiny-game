@@ -68,6 +68,7 @@ export function CombatArrowOverlay({
     compute();
     const rafId = requestAnimationFrame(compute);
     window.addEventListener('resize', compute);
+    window.addEventListener('orientationchange', compute);
     let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(() => compute());
@@ -76,6 +77,7 @@ export function CombatArrowOverlay({
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', compute);
+      window.removeEventListener('orientationchange', compute);
       observer?.disconnect();
     };
   }, [containerRef, arrow]);

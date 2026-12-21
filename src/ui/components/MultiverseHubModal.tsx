@@ -87,8 +87,11 @@ export function MultiverseHubModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm">
-      <div className="hand-scroll max-h-[92dvh] w-full max-w-[396px] overflow-y-auto rounded-2xl border border-amber-400/50 bg-gradient-to-b from-slate-900 via-slate-950 to-black p-4 shadow-[0_0_50px_rgba(245,158,11,0.22)]">
+    <div
+      data-multiverse-hub-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm"
+    >
+      <div className="hand-scroll max-h-[88dvh] w-full max-w-[min(92vw,680px)] overflow-y-auto rounded-2xl border border-amber-400/50 bg-gradient-to-b from-slate-900 via-slate-950 to-black p-4 shadow-[0_0_50px_rgba(245,158,11,0.22)] [@media(max-height:480px)]:p-3">
         {/* Header */}
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -138,8 +141,12 @@ export function MultiverseHubModal({
           </div>
         )}
 
-        {/* Universe Pack List */}
-        <div className="mt-3 space-y-2">
+        {/* Universe Pack Landscape Card Grid */}
+        <div
+          className={`mt-3 grid gap-2.5 ${
+            allUniverses.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
+          }`}
+        >
           {allUniverses.map((u) => {
             const isActive = u.id === activeUniverse.id;
             const isLocked = !u.access.accessible && activeOverrideId !== u.id;

@@ -4,28 +4,28 @@
       "index": 0,
       "label": "Water",
       "key": "water",
-      "color": "#38bdf8",
+      "color": "#3b82f6",
       "iconKey": "water"
     },
     {
       "index": 1,
       "label": "Fire",
       "key": "fire",
-      "color": "#fb923c",
+      "color": "#dc2626",
       "iconKey": "fire"
     },
     {
       "index": 2,
       "label": "Wind",
       "key": "wind",
-      "color": "#34d399",
+      "color": "#cbd5e1",
       "iconKey": "wind"
     },
     {
       "index": 3,
       "label": "Earth",
       "key": "earth",
-      "color": "#fbbf24",
+      "color": "#c28e2c",
       "iconKey": "earth"
     }
   ],

@@ -343,7 +343,9 @@ export function GlossaryTab({
               </h2>
               <p className="text-xs text-slate-400">
                 Stored in <code className="text-amber-200">glossary.json</code>. Rules text updates
-                instantly in the Grammar Stress-Test panel.
+                instantly in the Grammar Stress-Test panel, and these 4 Affinity hex colors directly
+                drive <strong className="text-slate-200">Option 2 Unit outer borders</strong> in both
+                live battle and Studio (synced with <code className="text-amber-200">ThemeTab</code>).
               </p>
             </div>
             <button

@@ -61,11 +61,60 @@ body,
   --yiny-frame-evolved: #8b5cf6;
   --yiny-frame-spell: #10b981;
   --yiny-frame-field: #14b8a6;
-  --yiny-frame-trap: #d946ef;
-  --yiny-affinity-0: #38bdf8;
-  --yiny-affinity-1: #fb923c;
-  --yiny-affinity-2: #34d399;
-  --yiny-affinity-3: #fbbf24;
+  --yiny-frame-trap: #ec4899;
+  --yiny-affinity-0: #3b82f6;
+  --yiny-affinity-1: #dc2626;
+  --yiny-affinity-2: #cbd5e1;
+  --yiny-affinity-3: #c28e2c;
+}
+
+/* === LANDSCAPE-ONLY SHELL & 3-COLUMN BATTLE TABLE === */
+.yiny-hub-grid {
+  display: grid;
+  grid-template-columns: minmax(176px, 19%) minmax(0, 1fr);
+}
+
+.yiny-battle-grid {
+  display: grid;
+  grid-template-columns: minmax(156px, 18%) minmax(0, 56%) minmax(210px, 26%);
+}
+
+.yiny-hand-dock {
+  height: 136px;
+}
+
+.yiny-hand-card {
+  height: 114px;
+  width: 84px;
+}
+
+@media (min-height: 860px) {
+  .yiny-hand-dock {
+    height: 176px;
+  }
+  .yiny-hand-card {
+    height: 152px;
+    width: 112px;
+  }
+}
+
+@media (max-height: 480px) {
+  .yiny-hub-grid {
+    grid-template-columns: minmax(124px, 18%) minmax(0, 1fr);
+  }
+  .yiny-battle-grid {
+    grid-template-columns: minmax(136px, 18%) minmax(0, 56%) minmax(188px, 26%);
+  }
+  .yiny-hand-dock {
+    height: 76px;
+  }
+  .yiny-hand-card {
+    height: 60px;
+    width: 48px;
+  }
+  .yiny-compact-hide {
+    display: none !important;
+  }
 }
 
 /* === FLAT UNIFIED 5×2 EQUAL-ZONE NEUTRAL NEXUS PLAYMAT === */
