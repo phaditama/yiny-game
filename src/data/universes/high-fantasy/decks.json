@@ -1,0 +1,56 @@
+[
+  {
+    "id": "citadel-and-tide",
+    "universeId": "high-fantasy",
+    "name": "Citadel & Tide",
+    "affinityIndices": [0, 3],
+    "playstyle": "Tactical Defense, Fortified Walls & Counter-Strikes",
+    "reserveZone": [
+      { "cardId": "CT-01", "printId": "CT-01", "quantity": 2 },
+      { "cardId": "CT-02", "printId": "CT-02", "quantity": 2 },
+      { "cardId": "CT-03", "printId": "CT-03", "quantity": 2 },
+      { "cardId": "CT-04", "printId": "CT-04", "quantity": 2 },
+      { "cardId": "CT-05", "printId": "CT-05", "quantity": 2 },
+      { "cardId": "CT-06", "printId": "CT-06", "quantity": 1 },
+      { "cardId": "CT-07", "printId": "CT-07", "quantity": 1 },
+      { "cardId": "CT-08", "printId": "CT-08", "quantity": 1 },
+      { "cardId": "CT-09", "printId": "CT-09", "quantity": 1 },
+      { "cardId": "SH-01", "printId": "CT-10", "quantity": 1 },
+      { "cardId": "CT-11", "printId": "CT-11", "quantity": 1 },
+      { "cardId": "CT-12", "printId": "CT-12", "quantity": 1 },
+      { "cardId": "CT-13", "printId": "CT-13", "quantity": 1 },
+      { "cardId": "CT-14", "printId": "CT-14", "quantity": 1 },
+      { "cardId": "SH-02", "printId": "CT-15", "quantity": 1 }
+    ],
+    "evolutionZone": [
+      { "cardId": "CT-E1", "printId": "CT-E1", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "ember-and-gale",
+    "universeId": "high-fantasy",
+    "name": "Ember & Gale",
+    "affinityIndices": [1, 2],
+    "playstyle": "Aggressive Tempo, Piercing Pressure & Backrow Disruption",
+    "reserveZone": [
+      { "cardId": "EG-01", "printId": "EG-01", "quantity": 2 },
+      { "cardId": "EG-02", "printId": "EG-02", "quantity": 2 },
+      { "cardId": "EG-03", "printId": "EG-03", "quantity": 2 },
+      { "cardId": "EG-04", "printId": "EG-04", "quantity": 2 },
+      { "cardId": "EG-05", "printId": "EG-05", "quantity": 2 },
+      { "cardId": "EG-06", "printId": "EG-06", "quantity": 1 },
+      { "cardId": "EG-07", "printId": "EG-07", "quantity": 1 },
+      { "cardId": "EG-08", "printId": "EG-08", "quantity": 1 },
+      { "cardId": "EG-09", "printId": "EG-09", "quantity": 1 },
+      { "cardId": "SH-01", "printId": "EG-10", "quantity": 1 },
+      { "cardId": "EG-11", "printId": "EG-11", "quantity": 1 },
+      { "cardId": "EG-12", "printId": "EG-12", "quantity": 1 },
+      { "cardId": "EG-13", "printId": "EG-13", "quantity": 1 },
+      { "cardId": "EG-14", "printId": "EG-14", "quantity": 1 },
+      { "cardId": "SH-02", "printId": "EG-15", "quantity": 1 }
+    ],
+    "evolutionZone": [
+      { "cardId": "EG-E1", "printId": "EG-E1", "quantity": 1 }
+    ]
+  }
+]

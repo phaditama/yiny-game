@@ -1,0 +1,64 @@
+{
+  "affinities": [
+    {
+      "index": 0,
+      "label": "Water",
+      "key": "water",
+      "color": "#38bdf8",
+      "iconKey": "water"
+    },
+    {
+      "index": 1,
+      "label": "Fire",
+      "key": "fire",
+      "color": "#fb923c",
+      "iconKey": "fire"
+    },
+    {
+      "index": 2,
+      "label": "Wind",
+      "key": "wind",
+      "color": "#34d399",
+      "iconKey": "wind"
+    },
+    {
+      "index": 3,
+      "label": "Earth",
+      "key": "earth",
+      "color": "#fbbf24",
+      "iconKey": "earth"
+    }
+  ],
+  "tags": [
+    { "index": 0, "label": "Human", "key": "human" },
+    { "index": 1, "label": "Elf", "key": "elf" },
+    { "index": 2, "label": "Orc", "key": "orc" },
+    { "index": 3, "label": "Beastfolk", "key": "beastfolk" },
+    { "index": 4, "label": "Divine", "key": "divine" }
+  ],
+  "categories": {
+    "normalUnit": "Normal Unit",
+    "specialUnit": "Special Unit",
+    "evolvedUnit": "Evolved Unit",
+    "spell": "Spell",
+    "field": "Field",
+    "trap": "Trap"
+  },
+  "subtypes": {
+    "instant": "Instant",
+    "relic": "Relic",
+    "aura": "Aura",
+    "snare": "Snare",
+    "counter": "Counter"
+  },
+  "playerTitle": "Commander",
+  "verbs": {
+    "deploy": "Deploy",
+    "conceal": "Conceal",
+    "promote": "Promote",
+    "rankUp": "Rank Up",
+    "evolve": "Evolve",
+    "destroy": "destroy",
+    "exile": "exile"
+  }
+}

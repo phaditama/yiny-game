@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#studio-root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #060811;
+}
+
+/* Brushed-gold dark obsidian custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #070a14;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(217, 169, 78, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(251, 191, 36, 0.55);
+}
+
+/* Neutral Nexus Mat Preview + Ambient FX Presets (Studio Tab 2) */
+@keyframes uus-ember-rise {
+  0% {
+    transform: translate3d(0, 12%, 0) scale(0.8);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  85% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(8px, -110%, 0) scale(0.3);
+    opacity: 0;
+  }
+}
+
+@keyframes uus-snow-fall {
+  0% {
+    transform: translate3d(-6px, -15%, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.72;
+  }
+  85% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(10px, 115%, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes uus-chalk-drift {
+  0%,
+  100% {
+    transform: translate3d(-4px, 4px, 0);
+    opacity: 0.16;
+  }
+  50% {
+    transform: translate3d(8px, -8px, 0);
+    opacity: 0.42;
+  }
+}
+
+@keyframes uus-star-twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.75);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.2);
+  }
+}
+
+.uus-fx-ember {
+  animation: uus-ember-rise var(--dur, 7s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+.uus-fx-snow {
+  animation: uus-snow-fall var(--dur, 8s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+.uus-fx-chalk {
+  animation: uus-chalk-drift var(--dur, 9s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+.uus-fx-star {
+  animation: uus-star-twinkle var(--dur, 4.5s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uus-fx-ember,
+  .uus-fx-snow,
+  .uus-fx-chalk,
+  .uus-fx-star {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}

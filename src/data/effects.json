@@ -1,0 +1,439 @@
+{
+  "SUNKEN_ORACLE_REVEAL": {
+    "id": "SUNKEN_ORACLE_REVEAL",
+    "name": "Sunken Oracle — Filter",
+    "mode": "BLOCK",
+    "trigger": "ON_REVEAL",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "DRAW_CARDS",
+        "target": "SELF",
+        "count": 1
+      },
+      {
+        "action": "DISCARD",
+        "count": 1,
+        "discardMode": "OWN_HAND"
+      }
+    ],
+    "aiMeta": {
+      "role": "DRAW",
+      "priority": 72
+    }
+  },
+  "STONECALL_SHAMAN_DEPLOY": {
+    "id": "STONECALL_SHAMAN_DEPLOY",
+    "name": "Stonecall Shaman — Force Defense",
+    "mode": "BLOCK",
+    "trigger": "ON_DEPLOY",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "SWITCH_STANCE",
+        "target": "ENEMY_UNIT",
+        "stanceFilter": "ATTACK",
+        "toStance": "DEFENSE",
+        "faceUpOnly": true,
+        "skipIfNoTarget": true
+      }
+    ],
+    "aiMeta": {
+      "role": "UTILITY",
+      "priority": 76
+    }
+  },
+  "RIPTIDE_STALKER_FALLEN": {
+    "id": "RIPTIDE_STALKER_FALLEN",
+    "name": "Riptide Stalker — Affinity 0 Recruiter",
+    "mode": "BLOCK",
+    "trigger": "ON_FALLEN",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "SEARCH_RESERVE",
+        "count": 1,
+        "affinityIndices": [0],
+        "maxLevel": 4,
+        "unitOnly": true
+      }
+    ],
+    "aiMeta": {
+      "role": "DRAW",
+      "priority": 78
+    }
+  },
+  "BASTION_IRONCLAD_ONGOING": {
+    "id": "BASTION_IRONCLAD_ONGOING",
+    "name": "Bastion Ironclad — Affinity 3 Wall Aura",
+    "mode": "BLOCK",
+    "trigger": "ONGOING",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "MODIFY_STATS",
+        "target": "OWN_UNITS",
+        "atkDelta": 0,
+        "defDelta": 300,
+        "duration": "CONTINUOUS",
+        "affinityIndices": [3],
+        "stanceFilter": "DEFENSE"
+      }
+    ],
+    "aiMeta": {
+      "role": "BUFF",
+      "priority": 74
+    }
+  },
+  "RITE_OF_CONVERGENCE": {
+    "id": "RITE_OF_CONVERGENCE",
+    "name": "Rite of Convergence — Evolve",
+    "mode": "BLOCK",
+    "trigger": "INSTANT",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "EVOLVE_SUMMON"
+      }
+    ],
+    "aiMeta": {
+      "role": "EVOLVE",
+      "priority": 94
+    }
+  },
+  "TIDAL_SURGE": {
+    "id": "TIDAL_SURGE",
+    "name": "Tidal Surge — Low-DEF Removal",
+    "mode": "BLOCK",
+    "trigger": "INSTANT",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "DESTROY_UNIT",
+        "target": "ENEMY_UNIT",
+        "faceUpOnly": true,
+        "maxDef": 1600
+      }
+    ],
+    "aiMeta": {
+      "role": "REMOVAL",
+      "priority": 90
+    }
+  },
+  "RUNED_TOWER_SHIELD": {
+    "id": "RUNED_TOWER_SHIELD",
+    "name": "Runed Tower Shield — Defensive Relic",
+    "mode": "BLOCK",
+    "trigger": "RELIC",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "MODIFY_STATS",
+        "target": "EQUIPPED_UNIT",
+        "atkDelta": 200,
+        "defDelta": 500,
+        "duration": "CONTINUOUS"
+      }
+    ],
+    "aiMeta": {
+      "role": "BUFF",
+      "priority": 78
+    }
+  },
+  "SUNKEN_BASTION": {
+    "id": "SUNKEN_BASTION",
+    "name": "Sunken Bastion — Affinity 0/3 Terrain",
+    "mode": "BLOCK",
+    "trigger": "DIVINE_INTERVENTION",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "MODIFY_STATS",
+        "target": "ALL_UNITS",
+        "atkDelta": 200,
+        "defDelta": 200,
+        "duration": "CONTINUOUS",
+        "affinityIndices": [0, 3]
+      }
+    ],
+    "aiMeta": {
+      "role": "TERRAIN",
+      "priority": 82
+    }
+  },
+  "QUAGMIRE_PIT": {
+    "id": "QUAGMIRE_PIT",
+    "name": "Quagmire Pit — Attack Stall",
+    "mode": "BLOCK",
+    "trigger": "SNARE",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "NEGATE_ATTACK",
+        "switchAttackerToDefense": true
+      }
+    ],
+    "aiMeta": {
+      "role": "UTILITY",
+      "priority": 84
+    }
+  },
+  "AEGIS_REBUTTAL": {
+    "id": "AEGIS_REBUTTAL",
+    "name": "Aegis Rebuttal — Spell/Trap Counter",
+    "mode": "BLOCK",
+    "trigger": "COUNTER",
+    "hardOncePerTurn": false,
+    "cost": {
+      "kind": "PAY_HP",
+      "amount": 500
+    },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "NEGATE_ACTIVATION",
+        "targetCategories": ["Spell Card", "Divine Intervention", "Trap Card"]
+      }
+    ],
+    "aiMeta": {
+      "role": "NEGATE",
+      "priority": 92
+    }
+  },
+  "TIDEBREAKER_COLOSSUS_ONGOING": {
+    "id": "TIDEBREAKER_COLOSSUS_ONGOING",
+    "name": "Tidebreaker Colossus — Combat Kill Burn",
+    "mode": "BLOCK",
+    "trigger": "ONGOING",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "ON_COMBAT_DESTROY_ALIVE" },
+    "steps": [
+      {
+        "action": "DEAL_EFFECT_DAMAGE",
+        "target": "OPPONENT",
+        "amount": 400
+      }
+    ],
+    "aiMeta": {
+      "role": "BURN",
+      "priority": 86
+    }
+  },
+  "EMBER_IMP_FALLEN": {
+    "id": "EMBER_IMP_FALLEN",
+    "name": "Ember Imp — Exit Burn",
+    "mode": "BLOCK",
+    "trigger": "ON_FALLEN",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "DEAL_EFFECT_DAMAGE",
+        "target": "OPPONENT",
+        "amount": 400
+      }
+    ],
+    "aiMeta": {
+      "role": "BURN",
+      "priority": 72
+    }
+  },
+  "TEMPEST_HERALD_DEPLOY": {
+    "id": "TEMPEST_HERALD_DEPLOY",
+    "name": "Tempest Herald — Set Backrow Bounce",
+    "mode": "BLOCK",
+    "trigger": "ON_DEPLOY",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "RETURN_TO_HAND",
+        "target": "ENEMY_SET_STRATEGY",
+        "skipIfNoTarget": true
+      }
+    ],
+    "aiMeta": {
+      "role": "REMOVAL",
+      "priority": 80
+    }
+  },
+  "PYRE_TACTICIAN_ACTIVE": {
+    "id": "PYRE_TACTICIAN_ACTIVE",
+    "name": "Pyre Tactician — Affinity 1/2 ATK Boost",
+    "mode": "BLOCK",
+    "trigger": "ACTIVE_OPT",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "MODIFY_STATS",
+        "target": "OTHER_ALLY_UNIT",
+        "atkDelta": 300,
+        "defDelta": 0,
+        "duration": "UNTIL_END_OF_TURN",
+        "affinityIndices": [1, 2],
+        "faceUpOnly": true
+      }
+    ],
+    "aiMeta": {
+      "role": "BUFF",
+      "priority": 78
+    }
+  },
+  "STORMCREST_WARLORD_ONGOING": {
+    "id": "STORMCREST_WARLORD_ONGOING",
+    "name": "Stormcrest Warlord — Innate Piercing",
+    "mode": "BLOCK",
+    "trigger": "ONGOING",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "GRANT_KEYWORD",
+        "target": "SELF",
+        "keyword": "PIERCING"
+      }
+    ],
+    "aiMeta": {
+      "role": "BUFF",
+      "priority": 82
+    }
+  },
+  "SCORCHING_VOLLEY": {
+    "id": "SCORCHING_VOLLEY",
+    "name": "Scorching Volley — Burn & Backrow Break",
+    "mode": "BLOCK",
+    "trigger": "INSTANT",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "DEAL_EFFECT_DAMAGE",
+        "target": "OPPONENT",
+        "amount": 500
+      },
+      {
+        "action": "DESTROY_BACKROW",
+        "target": "ANY_FACEUP_AURA_OR_RELIC",
+        "skipIfNoTarget": true
+      }
+    ],
+    "aiMeta": {
+      "role": "BURN",
+      "priority": 85
+    }
+  },
+  "GALE_FORGED_HALBERD": {
+    "id": "GALE_FORGED_HALBERD",
+    "name": "Gale-Forged Halberd — Aggressive Relic",
+    "mode": "BLOCK",
+    "trigger": "RELIC",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "MODIFY_STATS",
+        "target": "EQUIPPED_UNIT",
+        "atkDelta": 500,
+        "defDelta": -200,
+        "duration": "CONTINUOUS"
+      }
+    ],
+    "aiMeta": {
+      "role": "BUFF",
+      "priority": 80
+    }
+  },
+  "SCORCHED_RIDGE": {
+    "id": "SCORCHED_RIDGE",
+    "name": "Scorched Ridge — Affinity 1/2 Terrain",
+    "mode": "BLOCK",
+    "trigger": "DIVINE_INTERVENTION",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "MODIFY_STATS",
+        "target": "ALL_UNITS",
+        "atkDelta": 300,
+        "defDelta": -100,
+        "duration": "CONTINUOUS",
+        "affinityIndices": [1, 2]
+      }
+    ],
+    "aiMeta": {
+      "role": "TERRAIN",
+      "priority": 84
+    }
+  },
+  "BLAZING_AMBUSH": {
+    "id": "BLAZING_AMBUSH",
+    "name": "Blazing Ambush — High-ATK Snare",
+    "mode": "BLOCK",
+    "trigger": "SNARE",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": {
+      "kind": "ATTACKER_ATK_AT_LEAST",
+      "amount": 1800
+    },
+    "steps": [
+      {
+        "action": "DESTROY_ATTACKER"
+      }
+    ],
+    "aiMeta": {
+      "role": "REMOVAL",
+      "priority": 88
+    }
+  },
+  "INFERNO_GRYPHON_KNIGHT_ACTIVE": {
+    "id": "INFERNO_GRYPHON_KNIGHT_ACTIVE",
+    "name": "Inferno Gryphon Knight — Enemy ATK Debuff",
+    "mode": "BLOCK",
+    "trigger": "ACTIVE_OPT",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "MODIFY_STATS",
+        "target": "ENEMY_UNIT",
+        "atkDelta": -400,
+        "defDelta": 0,
+        "duration": "UNTIL_END_OF_TURN",
+        "faceUpOnly": true
+      }
+    ],
+    "aiMeta": {
+      "role": "BUFF",
+      "priority": 84
+    }
+  }
+}

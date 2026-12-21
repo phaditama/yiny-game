@@ -1,0 +1,44 @@
+[
+  {
+    "id": "SH-01",
+    "printIds": [
+      "CT-10",
+      "EG-10"
+    ],
+    "scope": "SHARED",
+    "name": "Rite of Convergence",
+    "deckZone": "Reserve Zone",
+    "category": "Spell Card",
+    "subtype": "Instant",
+    "affinityIndex": null,
+    "tagIndex": null,
+    "level": null,
+    "atk": null,
+    "def": null,
+    "effectId": "RITE_OF_CONVERGENCE",
+    "text": "Evolve 1 unit from your Evolution Zone by sending its listed material units from your hand or Unit Zone to the Discard Zone.",
+    "designNotes": "Shared Evolution staple.",
+    "imagePath": "/universes/shared/art/rite-of-convergence.webp"
+  },
+  {
+    "id": "SH-02",
+    "printIds": [
+      "CT-15",
+      "EG-15"
+    ],
+    "scope": "SHARED",
+    "name": "Aegis Rebuttal",
+    "deckZone": "Reserve Zone",
+    "category": "Trap Card",
+    "subtype": "Counter",
+    "affinityIndex": null,
+    "tagIndex": null,
+    "level": null,
+    "atk": null,
+    "def": null,
+    "effectId": "AEGIS_REBUTTAL",
+    "text": "Pay 500 HP when your opponent activates a Spell, Trap, or Field Card; cancel its activation and send it to the Discard Zone.",
+    "designNotes": "Shared Counter Trap staple.",
+    "imagePath": "/universes/shared/art/aegis-rebuttal.webp"
+  }
+]

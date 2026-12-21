@@ -1,0 +1,21 @@
+{
+  "baseMatTint": "#0c1222",
+  "borderAccent": "#d97706",
+  "midlineGlow": "#f59e0b",
+  "cardBackCrestTint": "#f59e0b",
+  "frameAccents": {
+    "normalUnit": "#d9a066",
+    "specialUnit": "#d97706",
+    "evolvedUnit": "#8b5cf6",
+    "spell": "#10b981",
+    "field": "#14b8a6",
+    "trap": "#d946ef"
+  },
+  "ambientFx": "EMBERS",
+  "terrainTints": {
+    "0": "rgba(14, 116, 144, 0.42)",
+    "1": "rgba(194, 65, 12, 0.40)",
+    "2": "rgba(16, 185, 129, 0.34)",
+    "3": "rgba(180, 83, 9, 0.36)"
+  }
+}

@@ -1,0 +1,598 @@
+[
+  {
+    "id": "CT-01",
+    "printIds": [
+      "CT-01"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Tideguard Pikeman",
+    "deckZone": "Reserve Zone",
+    "category": "Normal Unit",
+    "subtype": null,
+    "affinityIndex": 0,
+    "tagIndex": 0,
+    "level": 4,
+    "atk": 1800,
+    "def": 1400,
+    "effectId": null,
+    "text": "A disciplined coastal sentinel whose spear breaks the charge of flame-wielding raiders.",
+    "designNotes": "Core Water beatstick; Evolution material.",
+    "imagePath": "/universes/high-fantasy/art/tideguard-pikeman.webp"
+  },
+  {
+    "id": "CT-02",
+    "printIds": [
+      "CT-02"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Craghorn Berserker",
+    "deckZone": "Reserve Zone",
+    "category": "Normal Unit",
+    "subtype": null,
+    "affinityIndex": 3,
+    "tagIndex": 2,
+    "level": 4,
+    "atk": 1900,
+    "def": 1100,
+    "effectId": null,
+    "text": "Clad in river-forged iron, these mountain Orcs shatter shields with sheer momentum.",
+    "designNotes": "Peak Lv 4 Normal ATK; Evolution material.",
+    "imagePath": "/universes/high-fantasy/art/craghorn-berserker.webp"
+  },
+  {
+    "id": "CT-03",
+    "printIds": [
+      "CT-03"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Mossback Tortoisekin",
+    "deckZone": "Reserve Zone",
+    "category": "Normal Unit",
+    "subtype": null,
+    "affinityIndex": 3,
+    "tagIndex": 3,
+    "level": 4,
+    "atk": 900,
+    "def": 2000,
+    "effectId": null,
+    "text": "An unyielding Beastfolk bulwark that anchors the frontline against relentless assaults.",
+    "designNotes": "Classic 2000 DEF wall; punishes Fire/Water.",
+    "imagePath": "/universes/high-fantasy/art/mossback-tortoisekin.webp"
+  },
+  {
+    "id": "CT-04",
+    "printIds": [
+      "CT-04"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Silverfin Archer",
+    "deckZone": "Reserve Zone",
+    "category": "Normal Unit",
+    "subtype": null,
+    "affinityIndex": 0,
+    "tagIndex": 1,
+    "level": 3,
+    "atk": 1400,
+    "def": 1200,
+    "effectId": null,
+    "text": "River-born Elves whose arrows strike cleanly from behind shifting mists.",
+    "designNotes": "Solid Lv 3 filler; counters Fire with +300.",
+    "imagePath": "/universes/high-fantasy/art/silverfin-archer.webp"
+  },
+  {
+    "id": "CT-05",
+    "printIds": [
+      "CT-05"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Sunken Oracle",
+    "deckZone": "Reserve Zone",
+    "category": "Special Unit",
+    "subtype": "On Reveal",
+    "affinityIndex": 0,
+    "tagIndex": 4,
+    "level": 3,
+    "atk": 800,
+    "def": 1500,
+    "effectId": "SUNKEN_ORACLE_REVEAL",
+    "text": "On Reveal: Draw 1 card, then discard 1 card from your hand.",
+    "designNotes": "Concealed hand-filtering; rewards bluffing.",
+    "imagePath": "/universes/high-fantasy/art/sunken-oracle.webp"
+  },
+  {
+    "id": "CT-06",
+    "printIds": [
+      "CT-06"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Stonecall Shaman",
+    "deckZone": "Reserve Zone",
+    "category": "Special Unit",
+    "subtype": "On Deploy",
+    "affinityIndex": 3,
+    "tagIndex": 2,
+    "level": 4,
+    "atk": 1500,
+    "def": 1400,
+    "effectId": "STONECALL_SHAMAN_DEPLOY",
+    "text": "On Deploy: Target 1 enemy unit; switch it to Defense Stance.",
+    "designNotes": "Sets up Piercing breaks for Water units.",
+    "imagePath": "/universes/high-fantasy/art/stonecall-shaman.webp"
+  },
+  {
+    "id": "CT-07",
+    "printIds": [
+      "CT-07"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Riptide Stalker",
+    "deckZone": "Reserve Zone",
+    "category": "Special Unit",
+    "subtype": "On Fallen",
+    "affinityIndex": 0,
+    "tagIndex": 3,
+    "level": 3,
+    "atk": 1200,
+    "def": 900,
+    "effectId": "RIPTIDE_STALKER_FALLEN",
+    "text": "On Exit: Add 1 Level 4 or lower Water unit from your Reserve Zone to your hand.",
+    "designNotes": "Clean classic recruiter; no free field swarm.",
+    "imagePath": "/universes/high-fantasy/art/riptide-stalker.webp"
+  },
+  {
+    "id": "CT-08",
+    "printIds": [
+      "CT-08"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Bastion Ironclad",
+    "deckZone": "Reserve Zone",
+    "category": "Special Unit",
+    "subtype": "Ongoing",
+    "affinityIndex": 3,
+    "tagIndex": 0,
+    "level": 6,
+    "atk": 2300,
+    "def": 2000,
+    "effectId": "BASTION_IRONCLAD_ONGOING",
+    "text": "Ongoing: All your Earth units in Defense Stance gain +300 DEF.",
+    "designNotes": "1-Promotion mid-boss; fortifies walls.",
+    "imagePath": "/universes/high-fantasy/art/bastion-ironclad.webp"
+  },
+  {
+    "id": "CT-09",
+    "printIds": [
+      "CT-09"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Leviathan's Chosen",
+    "deckZone": "Reserve Zone",
+    "category": "Normal Unit",
+    "subtype": null,
+    "affinityIndex": 0,
+    "tagIndex": 4,
+    "level": 7,
+    "atk": 2800,
+    "def": 2400,
+    "effectId": null,
+    "text": "An ancient sea-touched emissary whose mere presence calms storms and crushes fleets.",
+    "designNotes": "2-Promotion Commander ace.",
+    "imagePath": "/universes/high-fantasy/art/leviathan-s-chosen.webp"
+  },
+  {
+    "id": "CT-11",
+    "printIds": [
+      "CT-11"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Tidal Surge",
+    "deckZone": "Reserve Zone",
+    "category": "Spell Card",
+    "subtype": "Instant",
+    "affinityIndex": null,
+    "tagIndex": null,
+    "level": null,
+    "atk": null,
+    "def": null,
+    "effectId": "TIDAL_SURGE",
+    "text": "Target 1 face-up enemy unit with 1600 or less DEF and destroy it.",
+    "designNotes": "Targeted removal; punishes low-DEF aggro.",
+    "imagePath": "/universes/high-fantasy/art/tidal-surge.webp"
+  },
+  {
+    "id": "CT-12",
+    "printIds": [
+      "CT-12"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Runed Tower Shield",
+    "deckZone": "Reserve Zone",
+    "category": "Spell Card",
+    "subtype": "Relic / Gear",
+    "affinityIndex": null,
+    "tagIndex": null,
+    "level": null,
+    "atk": null,
+    "def": null,
+    "effectId": "RUNED_TOWER_SHIELD",
+    "text": "Equip to 1 face-up unit. It gains +200 ATK and +500 DEF.",
+    "designNotes": "Defensive Relic; boosts walls or breakers.",
+    "imagePath": "/universes/high-fantasy/art/runed-tower-shield.webp"
+  },
+  {
+    "id": "CT-13",
+    "printIds": [
+      "CT-13"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Sunken Bastion",
+    "deckZone": "Reserve Zone",
+    "category": "Divine Intervention",
+    "subtype": "Field",
+    "affinityIndex": null,
+    "tagIndex": null,
+    "level": null,
+    "atk": null,
+    "def": null,
+    "effectId": "SUNKEN_BASTION",
+    "text": "All Water and Earth units gain +200 ATK and +200 DEF.",
+    "designNotes": "Deck 1 global Field.",
+    "imagePath": "/universes/high-fantasy/art/sunken-bastion.webp"
+  },
+  {
+    "id": "CT-14",
+    "printIds": [
+      "CT-14"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Quagmire Pit",
+    "deckZone": "Reserve Zone",
+    "category": "Trap Card",
+    "subtype": "Snare",
+    "affinityIndex": null,
+    "tagIndex": null,
+    "level": null,
+    "atk": null,
+    "def": null,
+    "effectId": "QUAGMIRE_PIT",
+    "text": "When an enemy unit declares an attack, negate the attack and switch that unit to Defense Stance.",
+    "designNotes": "Classic battle stall & tempo swing.",
+    "imagePath": "/universes/high-fantasy/art/quagmire-pit.webp"
+  },
+  {
+    "id": "CT-E1",
+    "printIds": [
+      "CT-E1"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Tidebreaker Colossus",
+    "deckZone": "Evolution Zone",
+    "category": "Evolved Unit",
+    "subtype": "Ongoing",
+    "affinityIndex": 0,
+    "tagIndex": 4,
+    "level": 7,
+    "atk": 2700,
+    "def": 2300,
+    "materials": [
+      "CT-01",
+      "CT-02"
+    ],
+    "effectId": "TIDEBREAKER_COLOSSUS_ONGOING",
+    "text": "Materials: \"Tideguard Pikeman\" + \"Craghorn Berserker\". Ongoing: If this unit destroys an enemy unit in combat and survives, deal 400 Effect Damage to the opposing Commander. (Hard Once Per Turn.)",
+    "designNotes": "2-Material Evolved boss; rewards combat wins.",
+    "imagePath": "/universes/high-fantasy/art/tidebreaker-colossus.webp"
+  },
+  {
+    "id": "EG-01",
+    "printIds": [
+      "EG-01"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Cinderblade Vanguard",
+    "deckZone": "Reserve Zone",
+    "category": "Normal Unit",
+    "subtype": null,
+    "affinityIndex": 1,
+    "tagIndex": 1,
+    "level": 4,
+    "atk": 1850,
+    "def": 1200,
+    "effectId": null,
+    "text": "Elven duelists who temper their curved blades in volcanic vents.",
+    "designNotes": "Core Fire beatstick; Evolution material.",
+    "imagePath": "/universes/high-fantasy/art/cinderblade-vanguard.webp"
+  },
+  {
+    "id": "EG-02",
+    "printIds": [
+      "EG-02"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Galewing Skirmisher",
+    "deckZone": "Reserve Zone",
+    "category": "Normal Unit",
+    "subtype": null,
+    "affinityIndex": 2,
+    "tagIndex": 3,
+    "level": 4,
+    "atk": 1800,
+    "def": 1300,
+    "effectId": null,
+    "text": "Falcon-kin scouts that dive from high ridges before enemy lines can form.",
+    "designNotes": "Core Wind striker; Evolution material.",
+    "imagePath": "/universes/high-fantasy/art/galewing-skirmisher.webp"
+  },
+  {
+    "id": "EG-03",
+    "printIds": [
+      "EG-03"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Ashen Shieldbearer",
+    "deckZone": "Reserve Zone",
+    "category": "Normal Unit",
+    "subtype": null,
+    "affinityIndex": 1,
+    "tagIndex": 0,
+    "level": 4,
+    "atk": 1000,
+    "def": 1900,
+    "effectId": null,
+    "text": "Vanguard knights carrying blackened steel shields built to withstand dragonfire.",
+    "designNotes": "Defensive anchor to survive Water pressure.",
+    "imagePath": "/universes/high-fantasy/art/ashen-shieldbearer.webp"
+  },
+  {
+    "id": "EG-04",
+    "printIds": [
+      "EG-04"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Zephyr Raider",
+    "deckZone": "Reserve Zone",
+    "category": "Normal Unit",
+    "subtype": null,
+    "affinityIndex": 2,
+    "tagIndex": 2,
+    "level": 3,
+    "atk": 1400,
+    "def": 1000,
+    "effectId": null,
+    "text": "Fast-moving Orcish outriders who strike supply lines and vanish with the wind.",
+    "designNotes": "Lv 3 Wind attacker; breaks Earth walls.",
+    "imagePath": "/universes/high-fantasy/art/zephyr-raider.webp"
+  },
+  {
+    "id": "EG-05",
+    "printIds": [
+      "EG-05"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Ember Imp",
+    "deckZone": "Reserve Zone",
+    "category": "Special Unit",
+    "subtype": "On Fallen",
+    "affinityIndex": 1,
+    "tagIndex": 3,
+    "level": 3,
+    "atk": 1100,
+    "def": 800,
+    "effectId": "EMBER_IMP_FALLEN",
+    "text": "On Exit: Deal 400 Effect Damage to the opposing Commander.",
+    "designNotes": "Chips away at 4,000 HP when trading.",
+    "imagePath": "/universes/high-fantasy/art/ember-imp.webp"
+  },
+  {
+    "id": "EG-06",
+    "printIds": [
+      "EG-06"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Tempest Herald",
+    "deckZone": "Reserve Zone",
+    "category": "Special Unit",
+    "subtype": "On Deploy",
+    "affinityIndex": 2,
+    "tagIndex": 4,
+    "level": 4,
+    "atk": 1600,
+    "def": 1200,
+    "effectId": "TEMPEST_HERALD_DEPLOY",
+    "text": "On Deploy: Return 1 set card in the opponent's Strategy Zone to their hand.",
+    "designNotes": "Clears face-down Traps before attacking.",
+    "imagePath": "/universes/high-fantasy/art/tempest-herald.webp"
+  },
+  {
+    "id": "EG-07",
+    "printIds": [
+      "EG-07"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Pyre Tactician",
+    "deckZone": "Reserve Zone",
+    "category": "Special Unit",
+    "subtype": "Active (Once per turn)",
+    "affinityIndex": 1,
+    "tagIndex": 0,
+    "level": 4,
+    "atk": 1500,
+    "def": 1300,
+    "effectId": "PYRE_TACTICIAN_ACTIVE",
+    "text": "Active (Once per turn): Target 1 other Fire or Wind unit you control; it gains +300 ATK until the end of this turn.",
+    "designNotes": "Helps punch through fortified walls.",
+    "imagePath": "/universes/high-fantasy/art/pyre-tactician.webp"
+  },
+  {
+    "id": "EG-08",
+    "printIds": [
+      "EG-08"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Stormcrest Warlord",
+    "deckZone": "Reserve Zone",
+    "category": "Special Unit",
+    "subtype": "Ongoing",
+    "affinityIndex": 2,
+    "tagIndex": 2,
+    "level": 6,
+    "atk": 2400,
+    "def": 1500,
+    "effectId": "STORMCREST_WARLORD_ONGOING",
+    "text": "Ongoing: When this unit attacks a unit in Defense Stance, deal Piercing damage even without elemental advantage.",
+    "designNotes": "1-Promotion mid-boss; punishes turtling.",
+    "imagePath": "/universes/high-fantasy/art/stormcrest-warlord.webp"
+  },
+  {
+    "id": "EG-09",
+    "printIds": [
+      "EG-09"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Solflare Seraph",
+    "deckZone": "Reserve Zone",
+    "category": "Normal Unit",
+    "subtype": null,
+    "affinityIndex": 1,
+    "tagIndex": 4,
+    "level": 7,
+    "atk": 2900,
+    "def": 2100,
+    "effectId": null,
+    "text": "A radiant celestial warrior descending in a pillar of flame to break stalemates.",
+    "designNotes": "2-Promotion Commander ace.",
+    "imagePath": "/universes/high-fantasy/art/solflare-seraph.webp"
+  },
+  {
+    "id": "EG-11",
+    "printIds": [
+      "EG-11"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Scorching Volley",
+    "deckZone": "Reserve Zone",
+    "category": "Spell Card",
+    "subtype": "Instant",
+    "affinityIndex": null,
+    "tagIndex": null,
+    "level": null,
+    "atk": null,
+    "def": null,
+    "effectId": "SCORCHING_VOLLEY",
+    "text": "Deal 500 Effect Damage to the opposing Commander, and destroy 1 face-up Aura or Relic Spell.",
+    "designNotes": "Burn + backrow removal.",
+    "imagePath": "/universes/high-fantasy/art/scorching-volley.webp"
+  },
+  {
+    "id": "EG-12",
+    "printIds": [
+      "EG-12"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Gale-Forged Halberd",
+    "deckZone": "Reserve Zone",
+    "category": "Spell Card",
+    "subtype": "Relic / Gear",
+    "affinityIndex": null,
+    "tagIndex": null,
+    "level": null,
+    "atk": null,
+    "def": null,
+    "effectId": "GALE_FORGED_HALBERD",
+    "text": "Equip to 1 face-up unit. It gains +500 ATK and -200 DEF.",
+    "designNotes": "Aggressive Relic; high risk/reward.",
+    "imagePath": "/universes/high-fantasy/art/gale-forged-halberd.webp"
+  },
+  {
+    "id": "EG-13",
+    "printIds": [
+      "EG-13"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Scorched Ridge",
+    "deckZone": "Reserve Zone",
+    "category": "Divine Intervention",
+    "subtype": "Field",
+    "affinityIndex": null,
+    "tagIndex": null,
+    "level": null,
+    "atk": null,
+    "def": null,
+    "effectId": "SCORCHED_RIDGE",
+    "text": "All Fire and Wind units gain +300 ATK and -100 DEF.",
+    "designNotes": "Deck 2 global Field.",
+    "imagePath": "/universes/high-fantasy/art/scorched-ridge.webp"
+  },
+  {
+    "id": "EG-14",
+    "printIds": [
+      "EG-14"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Blazing Ambush",
+    "deckZone": "Reserve Zone",
+    "category": "Trap Card",
+    "subtype": "Snare",
+    "affinityIndex": null,
+    "tagIndex": null,
+    "level": null,
+    "atk": null,
+    "def": null,
+    "effectId": "BLAZING_AMBUSH",
+    "text": "When an enemy unit declares an attack, destroy the attacking unit if its ATK is 1800 or higher.",
+    "designNotes": "Punishes high-ATK beatsticks & bosses.",
+    "imagePath": "/universes/high-fantasy/art/blazing-ambush.webp"
+  },
+  {
+    "id": "EG-E1",
+    "printIds": [
+      "EG-E1"
+    ],
+    "scope": "UNIVERSE",
+    "universeId": "high-fantasy",
+    "name": "Inferno Gryphon Knight",
+    "deckZone": "Evolution Zone",
+    "category": "Evolved Unit",
+    "subtype": "Active (Once per turn)",
+    "affinityIndex": 1,
+    "tagIndex": 1,
+    "level": 7,
+    "atk": 2800,
+    "def": 2000,
+    "materials": [
+      "EG-01",
+      "EG-02"
+    ],
+    "effectId": "INFERNO_GRYPHON_KNIGHT_ACTIVE",
+    "text": "Materials: \"Cinderblade Vanguard\" + \"Galewing Skirmisher\". Active (Once per turn): Target 1 face-up enemy unit; it loses 400 ATK until the end of this turn. (Hard Once Per Turn.)",
+    "designNotes": "2-Material Evolved boss; weakens enemy aces.",
+    "imagePath": "/universes/high-fantasy/art/inferno-gryphon-knight.webp"
+  }
+]

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="44%" r="62%">
+      <stop offset="0%" stop-color="#182238" />
+      <stop offset="65%" stop-color="#0b101d" />
+      <stop offset="100%" stop-color="#070a13" />
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="48%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#b45309" />
+    </linearGradient>
+    <linearGradient id="shieldFill" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#1a243d" />
+      <stop offset="100%" stop-color="#090d18" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)" />
+  <rect x="20" y="20" width="472" height="472" rx="80" fill="none" stroke="url(#gold)" stroke-width="6" stroke-opacity="0.45" />
+  <!-- Shield Crest -->
+  <path d="M256 76 L392 126 V244 C392 332 334 398 256 436 C178 398 120 332 120 244 V126 Z" fill="url(#shieldFill)" stroke="url(#gold)" stroke-width="14" stroke-linejoin="round" />
+  <path d="M256 102 L368 143 V241 C368 314 320 369 256 403 C192 369 144 314 144 241 V143 Z" fill="none" stroke="#38bdf8" stroke-width="4" stroke-opacity="0.4" />
+  <!-- Compass Ring & 4-Point Star -->
+  <circle cx="256" cy="242" r="76" fill="none" stroke="url(#gold)" stroke-width="6" stroke-opacity="0.7" />
+  <circle cx="256" cy="242" r="46" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="8 8" stroke-opacity="0.65" />
+  <path d="M256 138 L278 220 L360 242 L278 264 L256 346 L234 264 L152 242 L234 220 Z" fill="url(#gold)" />
+  <!-- Diagonal Minor Points -->
+  <path d="M256 186 L268 230 L312 242 L268 254 L256 298 L244 254 L200 242 L244 230 Z" fill="#fef9c3" fill-opacity="0.7" transform="rotate(45 256 242)" />
+  <circle cx="256" cy="242" r="14" fill="#070a13" stroke="#fef08a" stroke-width="5" />
+</svg>
