@@ -15,6 +15,7 @@ import {
   listUniversePacks,
   resolveActiveUniverse,
   resolveUniverseAccess,
+  setActiveRuntimeUniverseId,
   type AffinityIndex,
   type CardCategory,
   type CardDefinition,
@@ -277,9 +278,10 @@ export function UniverseProvider({ children }: { children: ReactNode }) {
         fallbackUniverseId: DEFAULT_UNIVERSE_ID,
       },
     );
-    return (
-      allUniverses.find((u) => u.id === activeManifest.id) ?? allUniverses[0]
-    );
+    const resolved =
+      allUniverses.find((u) => u.id === activeManifest.id) ?? allUniverses[0];
+    setActiveRuntimeUniverseId(resolved.id);
+    return resolved;
   }, [packs, allUniverses, accessCtx, activeOverrideId, lastManualUniverseId]);
 
   // Inject CSS custom properties dynamically onto the document root

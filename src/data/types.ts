@@ -422,6 +422,9 @@ export type EffectStep =
       skipIfNoTarget?: boolean;
     }
   | {
+      action: 'EXILE_COMBAT_DEFEATED';
+    }
+  | {
       action: 'EXILE_FROM_DISCARD';
       target: 'ENEMY_DISCARD' | 'OWN_DISCARD' | 'ANY_DISCARD';
       count: number;

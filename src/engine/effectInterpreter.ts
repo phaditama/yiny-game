@@ -1695,7 +1695,7 @@ export function executeBlockSteps(
           pushEvent(
             state,
             'EFFECT_NO_TARGET',
-            `${ctx.sourceCardName} found no cards in opponent's Fallen Zone to exile.`,
+            `${ctx.sourceCardName} found no cards in opponent's Discard Zone to exile.`,
             ctx.controller,
           );
           break;
@@ -1857,7 +1857,7 @@ export function executeBlockSteps(
           pushEvent(
             state,
             'EFFECT_NO_TARGET',
-            `${ctx.sourceCardName} found no matching card in Fallen Zone.`,
+            `${ctx.sourceCardName} found no matching card in Discard Zone.`,
             ctx.controller,
           );
           break;
@@ -1876,7 +1876,7 @@ export function executeBlockSteps(
         pushEvent(
           state,
           'EFFECT_TRIGGERED',
-          `${ctx.sourceCardName} triggered: choose 1 matching card from Fallen Zone to add to hand.`,
+          `${ctx.sourceCardName} triggered: choose 1 matching card from Discard Zone to add to hand.`,
           ctx.controller,
         );
         return true;
@@ -2545,12 +2545,45 @@ export function executeBlockSteps(
         return true;
       }
 
+      case 'PROTECT_FROM_DESTRUCTION': {
+        // When executed as a one-shot Snare/Instant effect, grant once-per-turn protection for this turn
+        const slotsToProtect: ZoneSlotIndex[] =
+          step.scope === 'OWN_UNITS'
+            ? ([0, 1, 2] as const).filter(
+                (s) => state.players[ctx.controller].deploymentZones[s] !== null,
+              )
+            : state.combat &&
+                state.combat.defenderPlayer === ctx.controller &&
+                state.combat.targetSlot !== null
+              ? [state.combat.targetSlot]
+              : ctx.sourceUnitSlot !== undefined
+                ? [ctx.sourceUnitSlot]
+                : [];
+        for (const s of slotsToProtect) {
+          const u = state.players[ctx.controller].deploymentZones[s];
+          if (u) {
+            u.tempProtectionUntilTurn = state.turnNumber;
+            u.tempProtectionCause = step.protectFrom;
+            u.tempProtectionSourceName = ctx.sourceCardName;
+          }
+        }
+        if (slotsToProtect.length > 0) {
+          pushEvent(
+            state,
+            'EFFECT_RESOLVED',
+            `${ctx.sourceCardName} protected ${slotsToProtect.length === 1 ? 'a friendly unit' : 'your units'} from destruction once this turn.`,
+            ctx.controller,
+          );
+        }
+        break;
+      }
+
       case 'GRANT_KEYWORD':
       case 'AURA_LOCK':
       case 'AUTO_RETURN_TO_HAND_END':
+      case 'EXILE_COMBAT_DEFEATED':
       case 'CAN_ATTACK_DIRECTLY':
       case 'MULTI_ATTACK':
-      case 'PROTECT_FROM_DESTRUCTION':
       case 'FRAGILE_IF_TARGETED':
       case 'RELIC_STEAL':
       case 'DISABLE_STRATEGY_TYPE':
@@ -2704,7 +2737,7 @@ export function resolveBlockClashLink(
       pushEvent(
         state,
         'DIVINE_INTERVENTION_REPLACED',
-        `${prevCard.name} was replaced and sent to ${state.players[prev.owner].name}'s Fallen Zone.`,
+        `${prevCard.name} was replaced and sent to ${state.players[prev.owner].name}'s Discard Zone.`,
         controller,
       );
     }
@@ -2769,7 +2802,7 @@ export function resolveBlockClashLink(
     pushEvent(
       state,
       'EFFECT_FIZZLED',
-      `${card.name} had no valid target and was sent to the Fallen Zone.`,
+      `${card.name} had no valid target and was sent to the Discard Zone.`,
       controller,
     );
     discardLink(state, link);
@@ -2907,6 +2940,12 @@ function hasPreTriggerTarget(
   }
   if (first.action === 'EXILE_FROM_DISCARD') {
     if (hasActiveAuraLock(state, 'LOCK_DISCARD')) return false;
+    if (first.target === 'ANY_DISCARD') {
+      return (
+        state.players[opp].fallenZone.length > 0 ||
+        state.players[playerId].fallenZone.length > 0
+      );
+    }
     const tId = first.target === 'OWN_DISCARD' ? playerId : opp;
     return state.players[tId].fallenZone.length > 0;
   }
@@ -3342,6 +3381,18 @@ export function getBlockActiveUnitTargets(
         requiresTarget: false,
         targets,
         reason: targets.length === 0 ? 'No unit to tribute' : undefined,
+      };
+    }
+    if (step.action === 'SHUFFLE_DISCARD_TO_RESERVE') {
+      const targetPlayerId = step.target === 'SELF' ? playerId : opp;
+      const eligible = state.players[targetPlayerId].fallenZone.filter((inst) =>
+        step.unitOnly ? isUnitCard(requireCardById(inst.cardId)) : true,
+      );
+      return {
+        canActivate: eligible.length > 0,
+        requiresTarget: false,
+        targets: [],
+        reason: eligible.length === 0 ? 'No eligible cards in Discard Zone' : undefined,
       };
     }
   }

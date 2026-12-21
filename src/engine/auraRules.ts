@@ -227,16 +227,26 @@ export function tryConsumeDestructionProtection(
 
   let protectedBy: string | null = null;
 
-  for (const { step, isRelic } of getUnitAndEquippedSteps(state, unit)) {
-    if (step.action !== 'PROTECT_FROM_DESTRUCTION') continue;
-    if (!matchesCause(step.protectFrom)) continue;
-    if (step.scope === 'SELF' && !isRelic) {
-      protectedBy = requireCardById(unit.instance.cardId).name;
-      break;
-    }
-    if (step.scope === 'EQUIPPED_UNIT' && isRelic) {
-      protectedBy = 'Equipped Relic';
-      break;
+  if (
+    unit.tempProtectionUntilTurn !== undefined &&
+    unit.tempProtectionUntilTurn >= state.turnNumber &&
+    matchesCause(unit.tempProtectionCause ?? 'ANY')
+  ) {
+    protectedBy = unit.tempProtectionSourceName ?? 'Trap protection';
+  }
+
+  if (!protectedBy) {
+    for (const { step, isRelic } of getUnitAndEquippedSteps(state, unit)) {
+      if (step.action !== 'PROTECT_FROM_DESTRUCTION') continue;
+      if (!matchesCause(step.protectFrom)) continue;
+      if (step.scope === 'SELF' && !isRelic) {
+        protectedBy = requireCardById(unit.instance.cardId).name;
+        break;
+      }
+      if (step.scope === 'EQUIPPED_UNIT' && isRelic) {
+        protectedBy = 'Equipped Relic';
+        break;
+      }
     }
   }
 
@@ -269,6 +279,17 @@ export function tryConsumeDestructionProtection(
     { cardId: card.id, slot, causeKind, protectedBy },
   );
   return true;
+}
+
+/**
+ * Checks if a face-up unit has `EXILE_COMBAT_DEFEATED` (sends combat-defeated units directly to Void Zone).
+ */
+export function unitExilesCombatDefeated(unit: DeployedUnit | null): boolean {
+  if (!unit || !unit.faceUp) return false;
+  const card = requireCardById(unit.instance.cardId);
+  const eff = getEffectById(card.effectId);
+  if (!eff || eff.mode !== 'BLOCK' || eff.trigger !== 'ONGOING') return false;
+  return eff.steps.some((s) => s.action === 'EXILE_COMBAT_DEFEATED');
 }
 
 /**

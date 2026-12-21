@@ -199,7 +199,22 @@ export function buildUniverseCardIndex(
 }
 
 const cachedIndices = new Map<string, UniverseCardIndex>();
+let activeRuntimeUniverseId: string = DEFAULT_UNIVERSE_ID;
 let runtimeCardIndexOverride: UniverseCardIndex | null = null;
+
+/**
+ * Sets the active runtime Universe ID consulted by engine, AI, and deck helpers
+ * when no explicit `universeId` argument is provided.
+ */
+export function setActiveRuntimeUniverseId(universeId: string): void {
+  activeRuntimeUniverseId = UNIVERSE_REGISTRY.has(universeId)
+    ? universeId
+    : DEFAULT_UNIVERSE_ID;
+}
+
+export function getActiveRuntimeUniverseId(): string {
+  return activeRuntimeUniverseId;
+}
 
 /**
  * Temporarily scopes `getUniverseCardIndex()` to a specific resolved card index
@@ -219,29 +234,30 @@ export function withRuntimeCardIndex<T>(
 }
 
 export function getUniverseCardIndex(
-  universeId: string = DEFAULT_UNIVERSE_ID,
+  universeId?: string,
 ): UniverseCardIndex {
   if (runtimeCardIndexOverride) {
     return runtimeCardIndexOverride;
   }
-  let cached = cachedIndices.get(universeId);
+  const targetId = universeId ?? activeRuntimeUniverseId;
+  let cached = cachedIndices.get(targetId);
   if (!cached) {
-    const pack = requireUniversePack(universeId);
+    const pack = requireUniversePack(targetId);
     cached = buildUniverseCardIndex(pack, SHARED_CARDS);
-    cachedIndices.set(universeId, cached);
+    cachedIndices.set(targetId, cached);
   }
   return cached;
 }
 
 export function resolveCardInUniverse(
   idOrPrintId: string,
-  universeId: string = DEFAULT_UNIVERSE_ID,
+  universeId?: string,
 ): CardDefinition | undefined {
   return getUniverseCardIndex(universeId).byIdOrPrintId.get(idOrPrintId);
 }
 
 export function getUniverseDecks(
-  universeId: string = DEFAULT_UNIVERSE_ID,
+  universeId?: string,
 ): readonly StarterDeckDefinition[] {
-  return requireUniversePack(universeId).decks;
+  return requireUniversePack(universeId ?? activeRuntimeUniverseId).decks;
 }

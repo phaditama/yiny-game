@@ -410,6 +410,9 @@ function describeStep(
       return `${exileVerb} 1 ${faceUp}enemy unit to the ${UNIVERSAL_ZONE_LABELS.voidZone}`;
     }
 
+    case 'EXILE_COMBAT_DEFEATED':
+      return `any enemy unit this unit destroys in combat is sent directly to the ${UNIVERSAL_ZONE_LABELS.voidZone} instead of the ${UNIVERSAL_ZONE_LABELS.discardZone} (bypassing On Exit)`;
+
     case 'EXILE_FROM_DISCARD': {
       const who =
         step.target === 'OWN_DISCARD'

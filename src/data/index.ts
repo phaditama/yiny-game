@@ -34,14 +34,14 @@ export const DEFAULT_THEME: UniverseTheme = HIGH_FANTASY_PACK.theme;
 
 export function getCardById(
   idOrPrintId: string,
-  universeId: string = DEFAULT_UNIVERSE_ID,
+  universeId?: string,
 ): CardDefinition | undefined {
   return getUniverseCardIndex(universeId).byIdOrPrintId.get(idOrPrintId);
 }
 
 export function requireCardById(
   idOrPrintId: string,
-  universeId: string = DEFAULT_UNIVERSE_ID,
+  universeId?: string,
 ): CardDefinition {
   const card = getCardById(idOrPrintId, universeId);
   if (!card) {
@@ -52,7 +52,7 @@ export function requireCardById(
 
 export function getCardByName(
   name: string,
-  universeId: string = DEFAULT_UNIVERSE_ID,
+  universeId?: string,
 ): CardDefinition | undefined {
   return getUniverseCardIndex(universeId).byName.get(name);
 }
@@ -84,7 +84,7 @@ export function isUnimplementedCustomEffect(
 
 export function getStarterDeckById(
   id: string,
-  universeId: string = DEFAULT_UNIVERSE_ID,
+  universeId?: string,
 ): StarterDeckDefinition {
   const decks = getUniverseDecks(universeId);
   const deck = decks.find((d) => d.id === id);

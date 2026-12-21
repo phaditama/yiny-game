@@ -64,6 +64,10 @@ export interface DeployedUnit {
   hasAttackedThisTurn: boolean;
   attacksDeclaredThisTurn?: number;
   protectionUsedThisTurn?: boolean;
+  /** ER-26: Temporary once-per-turn protection granted by an activated Snare Trap. */
+  tempProtectionUntilTurn?: number;
+  tempProtectionCause?: 'COMBAT' | 'EFFECT' | 'ANY';
+  tempProtectionSourceName?: string;
   controlExpiresAtEndOfTurn?: number | null;
   stolenByRelicInstanceId?: string | null;
   tempModifiers: TempStatModifier[];

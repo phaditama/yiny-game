@@ -22,6 +22,101 @@ function oppOf(p: PlayerId): PlayerId {
   return p === 0 ? 1 : 0;
 }
 
+/**
+ * Anti-cheat visible Aura/Field/Ongoing lock check operating strictly on `SanitizedGameState`.
+ */
+function hasVisibleAuraLock(
+  view: SanitizedGameState,
+  mode: 'LOCK_STANCE' | 'LOCK_ATTACK' | 'NO_CONCEAL' | 'LOCK_DISCARD',
+  attackerAtk?: number,
+): boolean {
+  const checkCard = (cardId: string | null) => {
+    if (!cardId) return false;
+    const card = requireCardById(cardId);
+    const eff = getEffectById(card.effectId);
+    if (!eff || eff.mode !== 'BLOCK') return false;
+    for (const step of eff.steps) {
+      if (step.action === 'AURA_LOCK' && step.mode === mode) {
+        if (
+          mode === 'LOCK_ATTACK' &&
+          step.atkThreshold !== undefined &&
+          attackerAtk !== undefined
+        ) {
+          if (attackerAtk >= step.atkThreshold) return true;
+        } else {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  if (view.divineIntervention && checkCard(view.divineIntervention.instance.cardId)) {
+    return true;
+  }
+  for (const pId of [0, 1] as const) {
+    for (const strat of view.players[pId].strategyZones) {
+      if (strat && strat.faceUp && checkCard(strat.instance.cardId)) {
+        return true;
+      }
+    }
+    for (const u of view.players[pId].deploymentZones) {
+      if (u && u.faceUp && checkCard(u.instance.cardId)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function isVisibleStrategyDisabled(
+  view: SanitizedGameState,
+  playerId: PlayerId,
+  strategyType: 'SPELL' | 'TRAP',
+): boolean {
+  const check = (controller: PlayerId, cardId: string | null) => {
+    if (!cardId) return false;
+    const card = requireCardById(cardId);
+    const eff = getEffectById(card.effectId);
+    if (!eff || eff.mode !== 'BLOCK') return false;
+    return eff.steps.some(
+      (step) =>
+        step.action === 'DISABLE_STRATEGY_TYPE' &&
+        step.strategyType === strategyType &&
+        (step.scope === 'BOTH' || controller !== playerId),
+    );
+  };
+  if (
+    view.divineIntervention &&
+    check(view.divineIntervention.controller, view.divineIntervention.instance.cardId)
+  ) {
+    return true;
+  }
+  for (const pId of [0, 1] as const) {
+    for (const strat of view.players[pId].strategyZones) {
+      if (strat && strat.faceUp && check(pId, strat.instance.cardId)) return true;
+    }
+    for (const u of view.players[pId].deploymentZones) {
+      if (u && u.faceUp && check(pId, u.instance.cardId)) return true;
+    }
+  }
+  return false;
+}
+
+function canVisibleUnitAttackDirectly(unit: SanitizedDeployedUnit): boolean {
+  if (!unit.faceUp || !unit.instance.cardId) return false;
+  const card = requireCardById(unit.instance.cardId);
+  const eff = getEffectById(card.effectId);
+  return Boolean(
+    eff &&
+      eff.mode === 'BLOCK' &&
+      eff.trigger === 'ONGOING' &&
+      eff.steps.some(
+        (s) => s.action === 'CAN_ATTACK_DIRECTLY' && s.target === 'SELF',
+      ),
+  );
+}
+
 interface SimulatedCombatResult {
   outcome: 'BREAK' | 'FORTIFY' | 'OPEN_FLANK' | 'NEUTRAL';
   attackerEffectiveAtk: number;
@@ -724,10 +819,16 @@ function decidePromptAction(
   }
 
   if (prompt.type === 'SELECT_MODAL_CHOICE') {
+    const opt0 = prompt.options[0];
+    const shouldPickSecond =
+      opt0?.step.action === 'DISCARD' &&
+      (opt0.step.discardMode === 'OPPONENT_BLIND' ||
+        opt0.step.discardMode === 'OPPONENT_REVEALED') &&
+      opp.hand.length === 0;
     return {
       type: 'RESOLVE_PROMPT',
       playerId: aiId,
-      choiceIndex: 0,
+      choiceIndex: shouldPickSecond ? 1 : 0,
     };
   }
 
@@ -748,14 +849,21 @@ function chooseBestCombatAction(
   }> = [];
   for (const s of [0, 1, 2] as const) {
     const u = me.deploymentZones[s];
-    if (u && u.faceUp && u.stance === 'ATTACK' && !u.hasAttackedThisTurn && u.stats) {
+    if (
+      u &&
+      u.faceUp &&
+      u.stance === 'ATTACK' &&
+      !u.hasAttackedThisTurn &&
+      u.stats &&
+      !hasVisibleAuraLock(view, 'LOCK_ATTACK', u.stats.atk)
+    ) {
       readyAttackers.push({ slot: s, unit: u });
     }
   }
 
   if (readyAttackers.length === 0) return null;
 
-  // Direct Attack if opponent controls 0 units
+  // Direct Attack if opponent controls 0 units (or a unit has CAN_ATTACK_DIRECTLY and can pressure/finish)
   // Attack with lowest-ATK attacker first (smartly plays around Blazing Ambush / Quagmire Pit)
   if (oppUnits.length === 0) {
     readyAttackers.sort((a, b) => a.unit.stats!.atk - b.unit.stats!.atk);
@@ -763,6 +871,17 @@ function chooseBestCombatAction(
       type: 'DECLARE_ATTACK',
       playerId: aiId,
       attackerSlot: readyAttackers[0].slot,
+      targetSlot: null,
+    };
+  }
+
+  // ER-29: Units with CAN_ATTACK_DIRECTLY can bypass blockers for clean damage
+  const directAttacker = readyAttackers.find((a) => canVisibleUnitAttackDirectly(a.unit));
+  if (directAttacker && directAttacker.unit.stats!.atk >= opp.hp) {
+    return {
+      type: 'DECLARE_ATTACK',
+      playerId: aiId,
+      attackerSlot: directAttacker.slot,
       targetSlot: null,
     };
   }
@@ -880,7 +999,18 @@ function chooseBestCombatAction(
     }
   }
 
-  if (!bestMove) return null;
+  if (!bestMove) {
+    // Fallback to safe direct attack for CAN_ATTACK_DIRECTLY units when no favorable unit trade exists
+    if (directAttacker) {
+      return {
+        type: 'DECLARE_ATTACK',
+        playerId: aiId,
+        attackerSlot: directAttacker.slot,
+        targetSlot: null,
+      };
+    }
+    return null;
+  }
   return {
     type: 'DECLARE_ATTACK',
     playerId: aiId,
@@ -900,24 +1030,29 @@ function decideActionPhaseAction(
   const visibleEnemies = getVisibleEnemyUnits(view, aiId);
   const ownUnits = getOwnUnits(view, aiId);
 
+  const spellsDisabled = isVisibleStrategyDisabled(view, aiId, 'SPELL');
+  const concealLocked = hasVisibleAuraLock(view, 'NO_CONCEAL');
+
   // 1. Play beneficial Divine Intervention (Field) & Aura Spells first
-  for (const h of me.hand) {
-    if (!h.cardId) continue;
-    const card = requireCardById(h.cardId);
-    const eff = getEffectById(card.effectId);
-    if (eff && eff.mode !== 'BLOCK') continue;
-    if (card.category === 'Divine Intervention') {
-      const currentFieldId = view.divineIntervention?.instance.cardId ?? null;
-      if (currentFieldId !== card.id) {
-        return {
-          type: 'ACTIVATE_DIVINE_INTERVENTION',
-          playerId: aiId,
-          handInstanceId: h.instanceId,
-        };
+  if (!spellsDisabled) {
+    for (const h of me.hand) {
+      if (!h.cardId) continue;
+      const card = requireCardById(h.cardId);
+      const eff = getEffectById(card.effectId);
+      if (eff && eff.mode !== 'BLOCK') continue;
+      if (card.category === 'Divine Intervention') {
+        const currentFieldId = view.divineIntervention?.instance.cardId ?? null;
+        if (currentFieldId !== card.id) {
+          return {
+            type: 'ACTIVATE_DIVINE_INTERVENTION',
+            playerId: aiId,
+            handInstanceId: h.instanceId,
+          };
+        }
       }
     }
   }
-  if (emptyStratSlots.length > 0) {
+  if (!spellsDisabled && emptyStratSlots.length > 0) {
     const auraCards = me.hand
       .filter((h) => {
         if (!h.cardId) return false;
@@ -944,7 +1079,7 @@ function decideActionPhaseAction(
   }
 
   // 2. Evolve via any EVOLVE_SUMMON Spell when materials are available and Evolution pressures/beats board
-  if (emptyStratSlots.length > 0 && me.evolutionZone.length > 0) {
+  if (!spellsDisabled && emptyStratSlots.length > 0 && me.evolutionZone.length > 0) {
     const rite = me.hand.find(
       (c) => c.cardId !== null && isEvolveSpell(requireCardById(c.cardId)),
     );
@@ -1257,7 +1392,10 @@ function decideActionPhaseAction(
           bestAttacker.estAtk <= 1000 &&
           !(getAllEnemyUnits(view, aiId).length === 0 && bestAttacker.estAtk >= opp.hp);
 
-        if (isTurn1Defensive || threatenedByStrongerEnemy || onlyWallOrReveal) {
+        if (
+          !concealLocked &&
+          (isTurn1Defensive || threatenedByStrongerEnemy || onlyWallOrReveal)
+        ) {
           return {
             type: 'CONCEAL_UNIT',
             playerId: aiId,
@@ -1277,7 +1415,7 @@ function decideActionPhaseAction(
   }
 
   // 4. Instant Spells — unified generic block + aiMeta pipeline (removal, burn + backrow break, draw, heal, discard, etc.)
-  if (emptyStratSlots.length > 0) {
+  if (!spellsDisabled && emptyStratSlots.length > 0) {
     const instantSpells = me.hand
       .map((h) => {
         if (!h.cardId) return null;
@@ -1439,6 +1577,22 @@ function decideActionPhaseAction(
               playerId: aiId,
               handInstanceId: inst.instanceId,
               strategySlot: emptyStratSlots[0],
+            };
+          }
+          continue;
+        }
+        if (first.filter === 'CONCEALED') {
+          const concealedTargets = getAllEnemyUnits(view, aiId).filter(
+            (e) => !e.unit.faceUp,
+          );
+          if (concealedTargets.length > 0) {
+            return {
+              type: 'ACTIVATE_SPELL',
+              playerId: aiId,
+              handInstanceId: inst.instanceId,
+              strategySlot: emptyStratSlots[0],
+              targetPlayer: oppOf(aiId),
+              targetSlot: concealedTargets[0].slot,
             };
           }
           continue;
@@ -1608,11 +1762,32 @@ function decideActionPhaseAction(
           strategySlot: emptyStratSlots[0],
         };
       }
+      if (first.action === 'SEARCH_RESERVE' && me.reserveCount > 0) {
+        return {
+          type: 'ACTIVATE_SPELL',
+          playerId: aiId,
+          handInstanceId: inst.instanceId,
+          strategySlot: emptyStratSlots[0],
+        };
+      }
+      if (
+        first.action === 'SHUFFLE_HAND_REDRAW' &&
+        me.hand.length >= 2 &&
+        me.reserveCount >= 4 &&
+        ownUnits.length === 0
+      ) {
+        return {
+          type: 'ACTIVATE_SPELL',
+          playerId: aiId,
+          handInstanceId: inst.instanceId,
+          strategySlot: emptyStratSlots[0],
+        };
+      }
     }
 
     // 5. Equip Relic / Gear Spells via generic stat-delta + aiMeta inspection
     const faceUpAllies = ownUnits.filter((u) => u.unit.faceUp && u.unit.stats);
-    if (faceUpAllies.length > 0) {
+    if (faceUpAllies.length > 0 || visibleEnemies.length > 0) {
       const relicSpells = me.hand
         .map((c) => {
           if (!c.cardId) return null;
@@ -1631,11 +1806,49 @@ function decideActionPhaseAction(
         .sort((a, b) => b.eff.aiMeta.priority - a.eff.aiMeta.priority);
 
       for (const { inst, eff } of relicSpells) {
+        const isRelicSteal = eff.steps.some((s) => s.action === 'RELIC_STEAL');
+        if (isRelicSteal) {
+          if (emptyDeploySlots.length > 0 && visibleEnemies.length > 0) {
+            const bestEnemy = [...visibleEnemies].sort(
+              (a, b) => (b.unit.stats?.atk ?? 0) - (a.unit.stats?.atk ?? 0),
+            )[0];
+            return {
+              type: 'ACTIVATE_SPELL',
+              playerId: aiId,
+              handInstanceId: inst.instanceId,
+              strategySlot: emptyStratSlots[0],
+              targetPlayer: oppOf(aiId),
+              targetSlot: bestEnemy.slot,
+            };
+          }
+          continue;
+        }
+
         const modStep = eff.steps.find((s) => s.action === 'MODIFY_STATS');
         const atkDelta =
           modStep && modStep.action === 'MODIFY_STATS' ? modStep.atkDelta : 0;
         const defDelta =
           modStep && modStep.action === 'MODIFY_STATS' ? modStep.defDelta : 0;
+
+        // ER-45: Hostile debuff Relics equip to strongest visible enemy unit
+        if (atkDelta < 0 && defDelta <= 0) {
+          if (visibleEnemies.length > 0) {
+            const bestEnemy = [...visibleEnemies].sort(
+              (a, b) => (b.unit.stats?.atk ?? 0) - (a.unit.stats?.atk ?? 0),
+            )[0];
+            return {
+              type: 'ACTIVATE_SPELL',
+              playerId: aiId,
+              handInstanceId: inst.instanceId,
+              strategySlot: emptyStratSlots[0],
+              targetPlayer: oppOf(aiId),
+              targetSlot: bestEnemy.slot,
+            };
+          }
+          continue;
+        }
+
+        if (faceUpAllies.length === 0) continue;
 
         if (atkDelta > defDelta) {
           // Aggressive Relic: equip to highest-ATK unit currently in Attack Stance
@@ -1750,7 +1963,23 @@ function decideActionPhaseAction(
           }
         }
       }
-      if (first.action === 'DESTROY_UNIT' && visibleEnemies.length > 0) {
+      if (first.action === 'DESTROY_UNIT') {
+        if (first.filter === 'CONCEALED') {
+          const concealedTargets = getAllEnemyUnits(view, aiId).filter(
+            (e) => !e.unit.faceUp,
+          );
+          if (concealedTargets.length > 0) {
+            return {
+              type: 'ACTIVATE_UNIT_EFFECT',
+              playerId: aiId,
+              slot,
+              targetPlayer: oppOf(aiId),
+              targetSlot: concealedTargets[0].slot,
+            };
+          }
+          continue;
+        }
+        if (visibleEnemies.length === 0) continue;
         const targets = visibleEnemies
           .filter((e) => {
             if (!e.unit.stats) return false;

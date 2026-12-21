@@ -3,9 +3,9 @@ import { chooseBotAction, describeBotAction } from '../ai';
 import {
   STARTER_DECKS,
   getEffectById,
-  getStarterDeckById,
   isUnitCard,
   requireCardById,
+  setActiveRuntimeUniverseId,
   type AffinityIndex,
   type StarterDeckDefinition,
 } from '../data';
@@ -127,6 +127,8 @@ const DEFAULT_CONFIG: MatchConfig = {
 function resolveDeckSelection(
   ref: DeckSelectionRef,
   savedDecks: CustomDeck[],
+  universeId: string,
+  starterDecks: readonly StarterDeckDefinition[],
 ): {
   deckArg: StarterDeckDefinition['id'] | DeckListInput;
   label: string;
@@ -136,6 +138,7 @@ function resolveDeckSelection(
     if (found) {
       return {
         deckArg: {
+          universeId: found.universeId ?? universeId,
           reserveCardIds: [...found.reserveCardIds],
           evolutionCardIds: [...found.evolutionCardIds],
         },
@@ -143,16 +146,22 @@ function resolveDeckSelection(
       };
     }
   }
-  const starterId = ref.kind === 'STARTER' ? ref.id : STARTER_DECKS[0].id;
+  const fallbackStarter = starterDecks[0] ?? STARTER_DECKS[0];
+  const matchedStarter =
+    ref.kind === 'STARTER'
+      ? starterDecks.find((d) => d.id === ref.id) ?? fallbackStarter
+      : fallbackStarter;
   return {
-    deckArg: starterId,
-    label: getStarterDeckById(starterId).name,
+    deckArg: matchedStarter.id,
+    label: matchedStarter.name,
   };
 }
 
 function buildMatch(
   config: MatchConfig,
   savedDecks: CustomDeck[],
+  universeId: string,
+  starterDecks: readonly StarterDeckDefinition[],
 ): {
   state: GameState;
   humanPlayerId: PlayerId;
@@ -166,8 +175,18 @@ function buildMatch(
     }
   }
 
-  const p1Resolved = resolveDeckSelection(config.player1Deck, savedDecks);
-  const p2Resolved = resolveDeckSelection(config.player2Deck, savedDecks);
+  const p1Resolved = resolveDeckSelection(
+    config.player1Deck,
+    savedDecks,
+    universeId,
+    starterDecks,
+  );
+  const p2Resolved = resolveDeckSelection(
+    config.player2Deck,
+    savedDecks,
+    universeId,
+    starterDecks,
+  );
 
   const p0IsHuman = humanPlayerId === 0;
   const slot0 = p0IsHuman ? p1Resolved : p2Resolved;
@@ -217,20 +236,59 @@ function resolveClashLinkZoneKey(
 }
 
 export function BattleApp() {
-  const { activeUniverse } = useUniverse();
+  const { activeUniverse, allUniverses } = useUniverse();
   const [screen, setScreen] = useState<'HUB' | 'BATTLE'>('HUB');
   const [activeHubNav, setActiveHubNav] = useState<HubNavId>('PLAY');
   const [savedDecks, setSavedDecks] = useState<CustomDeck[]>(() =>
     loadCustomDecks(),
   );
-  const [config, setConfig] = useState<MatchConfig>(DEFAULT_CONFIG);
+  const [config, setConfig] = useState<MatchConfig>(() => ({
+    ...DEFAULT_CONFIG,
+    player1Deck: {
+      kind: 'STARTER',
+      id: activeUniverse.starterDecks[0]?.id ?? DEFAULT_CONFIG.player1Deck.id,
+    },
+    player2Deck: {
+      kind: 'STARTER',
+      id:
+        activeUniverse.starterDecks[1]?.id ??
+        activeUniverse.starterDecks[0]?.id ??
+        DEFAULT_CONFIG.player2Deck.id,
+    },
+  }));
   const [setupOpen, setSetupOpen] = useState<boolean>(false);
   const [hubOpen, setHubOpen] = useState<boolean>(false);
   const [pauseMenuOpen, setPauseMenuOpen] = useState<boolean>(false);
   const [codexModalOpen, setCodexModalOpen] = useState<boolean>(false);
   const [hasStartedMatch, setHasStartedMatch] = useState<boolean>(false);
 
-  const initialMatch = useMemo(() => buildMatch(DEFAULT_CONFIG, []), []);
+  const initialMatch = useMemo(
+    () =>
+      buildMatch(
+        {
+          ...DEFAULT_CONFIG,
+          player1Deck: {
+            kind: 'STARTER',
+            id:
+              activeUniverse.starterDecks[0]?.id ??
+              DEFAULT_CONFIG.player1Deck.id,
+          },
+          player2Deck: {
+            kind: 'STARTER',
+            id:
+              activeUniverse.starterDecks[1]?.id ??
+              activeUniverse.starterDecks[0]?.id ??
+              DEFAULT_CONFIG.player2Deck.id,
+          },
+        },
+        [],
+        activeUniverse.id,
+        activeUniverse.starterDecks,
+      ),
+    // Initial seed only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
   const [state, setState] = useState<GameState>(initialMatch.state);
   const [humanPlayerId, setHumanPlayerId] = useState<PlayerId>(
     initialMatch.humanPlayerId,
@@ -1218,7 +1276,12 @@ export function BattleApp() {
   const handleStartConfiguredMatch = (nextConfig: MatchConfig) => {
     const latestDecks = loadCustomDecks();
     setSavedDecks(latestDecks);
-    const built = buildMatch(nextConfig, latestDecks);
+    const built = buildMatch(
+      nextConfig,
+      latestDecks,
+      activeUniverse.id,
+      activeUniverse.starterDecks,
+    );
     setConfig(nextConfig);
     setState(built.state);
     setHumanPlayerId(built.humanPlayerId);
@@ -1843,7 +1906,7 @@ export function BattleApp() {
   const topPrimaryAffinity = getPlayerPrimaryAffinity(topPlayerId);
   const bottomPrimaryAffinity = getPlayerPrimaryAffinity(bottomPlayerId);
 
-  const handleUniverseSwitched = () => {
+  const handleUniverseSwitched = (nextUniverseId?: string) => {
     resetPlaybackQueue();
     clearAllTransientTimers();
     clearAiToastTimer();
@@ -1855,14 +1918,30 @@ export function BattleApp() {
     setFlipState(null);
     const latestDecks = loadCustomDecks();
     setSavedDecks(latestDecks);
-    const firstDeckId = activeUniverse.starterDecks[0]?.id ?? STARTER_DECKS[0].id;
+    const targetUniverse =
+      (nextUniverseId
+        ? allUniverses.find((u) => u.id === nextUniverseId)
+        : undefined) ?? activeUniverse;
+    setActiveRuntimeUniverseId(targetUniverse.id);
+    const firstDeckId =
+      targetUniverse.starterDecks[0]?.id ?? STARTER_DECKS[0].id;
     const secondDeckId =
-      activeUniverse.starterDecks[1]?.id ?? firstDeckId;
-    setConfig((prev) => ({
-      ...prev,
+      targetUniverse.starterDecks[1]?.id ?? firstDeckId;
+    const nextCfg: MatchConfig = {
+      ...config,
       player1Deck: { kind: 'STARTER', id: firstDeckId },
       player2Deck: { kind: 'STARTER', id: secondDeckId },
-    }));
+    };
+    setConfig(nextCfg);
+    const resetBuilt = buildMatch(
+      nextCfg,
+      latestDecks,
+      targetUniverse.id,
+      targetUniverse.starterDecks,
+    );
+    setState(resetBuilt.state);
+    setHumanPlayerId(resetBuilt.humanPlayerId);
+    setViewingPlayer(resetBuilt.humanPlayerId);
     setHasStartedMatch(false);
     setSetupOpen(false);
     setPauseMenuOpen(false);

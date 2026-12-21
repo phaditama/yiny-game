@@ -1,0 +1,84 @@
+{
+  "affinities": [
+    {
+      "index": 0,
+      "label": "Finance",
+      "key": "finance",
+      "color": "#38bdf8",
+      "iconKey": "ledger"
+    },
+    {
+      "index": 1,
+      "label": "Sales",
+      "key": "sales",
+      "color": "#f59e0b",
+      "iconKey": "briefcase"
+    },
+    {
+      "index": 2,
+      "label": "IT Ops",
+      "key": "it-ops",
+      "color": "#cbd5e1",
+      "iconKey": "terminal"
+    },
+    {
+      "index": 3,
+      "label": "Public Desk",
+      "key": "public-desk",
+      "color": "#c28e2c",
+      "iconKey": "stamp"
+    }
+  ],
+  "tags": [
+    {
+      "index": 0,
+      "label": "Rookie",
+      "key": "rookie"
+    },
+    {
+      "index": 1,
+      "label": "Staff",
+      "key": "staff"
+    },
+    {
+      "index": 2,
+      "label": "Lead",
+      "key": "lead"
+    },
+    {
+      "index": 3,
+      "label": "Auditor",
+      "key": "auditor"
+    },
+    {
+      "index": 4,
+      "label": "Fixture",
+      "key": "fixture"
+    }
+  ],
+  "categories": {
+    "normalUnit": "Regular",
+    "specialUnit": "Specialist",
+    "evolvedUnit": "Task Force",
+    "spell": "Memo",
+    "field": "Field",
+    "trap": "Red Tape"
+  },
+  "subtypes": {
+    "instant": "Urgent Memo",
+    "relic": "Work Gear",
+    "aura": "Office Rule",
+    "snare": "Snag",
+    "counter": "Rejection"
+  },
+  "playerTitle": "Branch Lead",
+  "verbs": {
+    "deploy": "Assign",
+    "conceal": "Keep Quiet",
+    "promote": "Escalate",
+    "rankUp": "Call In",
+    "evolve": "Merge",
+    "destroy": "Dismiss",
+    "exile": "Archive"
+  }
+}

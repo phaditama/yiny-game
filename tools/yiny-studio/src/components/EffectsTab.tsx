@@ -78,6 +78,7 @@ const STEP_ACTIONS: Array<{ value: EffectStep['action']; label: string }> = [
   { value: 'AUTO_RETURN_TO_HAND_END', label: 'Auto-Return to Hand at End Phase (ER-49)' },
   { value: 'RETURN_STRATEGY_TO_HAND', label: 'Return Strategy Cards to Hand (ER-40)' },
   { value: 'EXILE_TO_VOID', label: 'Exile to Void Zone' },
+  { value: 'EXILE_COMBAT_DEFEATED', label: 'Exile Combat-Defeated Units to Void' },
   { value: 'EXILE_FROM_DISCARD', label: 'Exile 1–2 from Discard Zone (ER-10)' },
   { value: 'CHANGE_STANCE', label: 'Change Stance (ER-08)' },
   { value: 'SWITCH_STANCE', label: 'Switch Stance (Legacy / Starter)' },
@@ -181,6 +182,8 @@ function createDefaultStep(action: EffectStep['action']): EffectStep {
         faceUpOnly: true,
         skipIfNoTarget: true,
       };
+    case 'EXILE_COMBAT_DEFEATED':
+      return { action: 'EXILE_COMBAT_DEFEATED' };
     case 'EXILE_FROM_DISCARD':
       return { action: 'EXILE_FROM_DISCARD', target: 'ENEMY_DISCARD', count: 1 };
     case 'CHANGE_STANCE':

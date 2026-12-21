@@ -1,0 +1,28 @@
+{
+  "id": "corporate-hazzard",
+  "title": "Corporate Hazzard",
+  "tagline": "Survive the 9-to-midnight grind without missing the last train.",
+  "universeVersion": "0.1.0",
+  "minEngineVersion": "1.0.0",
+  "access": {
+    "manual": true
+  },
+  "priority": 50,
+  "fallbackUniverseId": "high-fantasy",
+  "sharedPoolPolicy": "WHITELIST",
+  "sharedCardIds": [
+    "SH-01",
+    "SH-02"
+  ],
+  "assetsBasePath": "/universes/corporate-hazzard",
+  "skinOverrides": {
+    "SH-01": {
+      "name": "Emergency Merger",
+      "lore": "Signed at 11:48 PM on a conference room whiteboard to combine two overworked divisions into a single Task Force."
+    },
+    "SH-02": {
+      "name": "Missing Hanko",
+      "lore": "Returned across three floors for a crooked stamp—halting any Memo, Field, or Red Tape dead in its inbox."
+    }
+  }
+}

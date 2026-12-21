@@ -246,7 +246,7 @@ export function cleanupRelicsForUnit(
         pushEvent(
           state,
           'RELIC_SENT_TO_FALLEN',
-          `${relicCard.name} was sent to the Fallen Zone because its equipped unit left the field.`,
+          `${relicCard.name} was sent to the Discard Zone because its equipped unit left the field.`,
           strat.instance.owner,
           { cardId: strat.instance.cardId, instanceId: strat.instance.instanceId },
         );
@@ -275,7 +275,7 @@ export function sendDeployedUnitToFallen(
   pushEvent(
     state,
     'UNIT_TO_FALLEN',
-    `${card.name} was sent to ${state.players[unit.instance.owner].name}'s Fallen Zone (${cause}).`,
+    `${card.name} was sent to ${state.players[unit.instance.owner].name}'s Discard Zone (${cause}).`,
     controller,
     { cardId: unit.instance.cardId, instanceId: unit.instance.instanceId, cause },
   );

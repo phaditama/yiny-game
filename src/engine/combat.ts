@@ -5,6 +5,7 @@ import {
   getUnitMultiAttackConfig,
   hasActiveAuraLock,
   tryConsumeDestructionProtection,
+  unitExilesCombatDefeated,
 } from './auraRules';
 import { openClash } from './clash';
 import {
@@ -23,6 +24,7 @@ import {
   opponentOf,
   pushEvent,
   sendDeployedUnitToFallen,
+  sendDeployedUnitToVoid,
 } from './helpers';
 import { computeUnitStats, previewCombat } from './stats';
 import type { GameState, PlayerId, ZoneSlotIndex } from './types';
@@ -179,7 +181,7 @@ export function startAttack(
     defenderPlayer,
   );
 
-  if (resolvedImmediately) {
+  if (resolvedImmediately && state.pendingPrompt === null) {
     continueCombatAfterClash(state);
   }
 }
@@ -463,7 +465,10 @@ export function finishCombatStep6(
     ? requireCardById(defenderUnit.instance.cardId)
     : null;
 
-  // Send defeated unit(s) to Fallen Zone (honoring ER-26 once-per-turn combat protection)
+  const attackerExilesDefeated = unitExilesCombatDefeated(attackerUnit);
+  const defenderExilesDefeated = unitExilesCombatDefeated(defenderUnit);
+
+  // Send defeated unit(s) to Discard Zone (or Void Zone for EXILE_COMBAT_DEFEATED, honoring ER-26 protection)
   let attackerActuallyDestroyed = false;
   if (combat.defeatedAttacker) {
     if (
@@ -474,12 +479,21 @@ export function finishCombatStep6(
         'COMBAT',
       )
     ) {
-      sendDeployedUnitToFallen(
-        state,
-        combat.attackerPlayer,
-        combat.attackerSlot,
-        'defeated in combat',
-      );
+      if (defenderExilesDefeated && defenderCard) {
+        sendDeployedUnitToVoid(
+          state,
+          combat.attackerPlayer,
+          combat.attackerSlot,
+          defenderCard.name,
+        );
+      } else {
+        sendDeployedUnitToFallen(
+          state,
+          combat.attackerPlayer,
+          combat.attackerSlot,
+          'defeated in combat',
+        );
+      }
       attackerActuallyDestroyed = true;
     }
   }
@@ -493,12 +507,21 @@ export function finishCombatStep6(
         'COMBAT',
       )
     ) {
-      sendDeployedUnitToFallen(
-        state,
-        combat.defenderPlayer,
-        combat.targetSlot,
-        'defeated in combat',
-      );
+      if (attackerExilesDefeated && attackerCard) {
+        sendDeployedUnitToVoid(
+          state,
+          combat.defenderPlayer,
+          combat.targetSlot,
+          attackerCard.name,
+        );
+      } else {
+        sendDeployedUnitToFallen(
+          state,
+          combat.defenderPlayer,
+          combat.targetSlot,
+          'defeated in combat',
+        );
+      }
       defenderActuallyDestroyed = true;
     }
   }

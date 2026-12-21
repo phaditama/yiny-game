@@ -1080,7 +1080,7 @@ export function dispatch(
         action.playerId,
         action.strategySlot,
       );
-      if (resolved && state.combat !== null) {
+      if (resolved && state.combat !== null && state.pendingPrompt === null) {
         continueCombatAfterClash(state);
       }
       return state;
@@ -1088,7 +1088,7 @@ export function dispatch(
 
     case 'PASS_CLASH': {
       const resolved = passClashPriority(state, action.playerId);
-      if (resolved && state.combat !== null) {
+      if (resolved && state.combat !== null && state.pendingPrompt === null) {
         continueCombatAfterClash(state);
       }
       return state;
@@ -1105,6 +1105,15 @@ export function dispatch(
 
       if (resolvedKind === 'END_PHASE_HAND_LIMIT') {
         finalizeEndPhase(state);
+        return state;
+      }
+
+      if (
+        state.combat !== null &&
+        state.combat.step === 'TRAP_CLASH' &&
+        state.pendingPrompt === null
+      ) {
+        continueCombatAfterClash(state);
         return state;
       }
 

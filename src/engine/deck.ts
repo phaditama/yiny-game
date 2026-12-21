@@ -1,4 +1,4 @@
-import { DEFAULT_UNIVERSE_ID, getCardById } from '../data';
+import { getActiveRuntimeUniverseId, getCardById } from '../data';
 import type { CardDefinition } from '../data/types';
 import {
   MAX_COPIES_PER_CARD_NAME,
@@ -23,7 +23,7 @@ export function validateDeckList(
   cardResolver?: (idOrPrintId: string) => CardDefinition | undefined,
 ): DeckValidationResult {
   const errors: string[] = [];
-  const targetUniverseId = deck.universeId ?? DEFAULT_UNIVERSE_ID;
+  const targetUniverseId = deck.universeId ?? getActiveRuntimeUniverseId();
   const resolveCard =
     cardResolver ?? ((id: string) => getCardById(id, targetUniverseId));
 

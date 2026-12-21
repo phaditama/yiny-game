@@ -483,6 +483,7 @@ export function validateEffectDefinition(
     'GRANT_KEYWORD',
     'AURA_LOCK',
     'AUTO_RETURN_TO_HAND_END',
+    'EXILE_COMBAT_DEFEATED',
     'CAN_ATTACK_DIRECTLY',
     'MULTI_ATTACK',
     'REDIRECT_ATTACK_TARGET',

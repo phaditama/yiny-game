@@ -17,14 +17,21 @@ import { initiateDiscardPrompt } from '../effects';
 import { createTestGame, placeUnitOnField } from './testUtils';
 
 describe('Data-Driven Block Effect Schema, Interpreter, Text Generator & Blueprint Validator', () => {
-  it('validates all 30 migrated starter cards and 20 effects with zero Blueprint errors', () => {
+  it('validates all 30 migrated starter cards and global effects with zero Blueprint errors', () => {
     expect(CARD_DATABASE.length).toBe(30);
-    expect(Object.keys(EFFECT_DATABASE).length).toBe(20);
+    expect(Object.keys(EFFECT_DATABASE).length).toBeGreaterThanOrEqual(20);
+
+    const starterEffectIds = new Set(
+      CARD_DATABASE.map((c) => c.effectId).filter((id): id is string => Boolean(id)),
+    );
+    expect(starterEffectIds.size).toBe(20);
 
     for (const effect of Object.values(EFFECT_DATABASE)) {
       const result = validateEffectDefinition(effect);
       expect(result.errors, `Effect ${effect.id} had errors`).toEqual([]);
-      expect(effect.mode).toBe('BLOCK');
+      if (starterEffectIds.has(effect.id)) {
+        expect(effect.mode).toBe('BLOCK');
+      }
 
       const generated = generateEffectText(effect);
       expect(generated.length).toBeGreaterThan(10);

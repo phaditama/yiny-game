@@ -734,10 +734,10 @@ export function applyPromptResolution(
 
       const message =
         prompt.target === 'self'
-          ? `${targetPlayer.name} discarded ${discardedCard.name} to the Fallen Zone.`
+          ? `${targetPlayer.name} discarded ${discardedCard.name} to the Discard Zone.`
           : blindReveal
-            ? `${actor.name} blindly selected and revealed ${discardedCard.name} from ${targetPlayer.name}'s hand, sending it to the Fallen Zone.`
-            : `${actor.name} selected ${discardedCard.name} from ${targetPlayer.name}'s revealed hand, sending it to the Fallen Zone.`;
+            ? `${actor.name} blindly selected and revealed ${discardedCard.name} from ${targetPlayer.name}'s hand, sending it to the Discard Zone.`
+            : `${actor.name} selected ${discardedCard.name} from ${targetPlayer.name}'s revealed hand, sending it to the Discard Zone.`;
 
       pushEvent(state, 'CARD_DISCARDED', message, playerId, {
         target: prompt.target,

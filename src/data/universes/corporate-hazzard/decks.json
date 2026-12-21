@@ -1,0 +1,72 @@
+[
+  {
+    "id": "vault-and-red-tape",
+    "universeId": "corporate-hazzard",
+    "name": "Vault & Red Tape",
+    "description": "Finance & Public Desk control deck — audit hands, archive Discard Zones, lock down Red Tape, and stall behind City Hall Basement.",
+    "affinityIndices": [0, 3],
+    "reserveZone": [
+      { "cardId": "CH-D1-01", "printId": "CH-D1-01", "quantity": 2 },
+      { "cardId": "CH-D1-02", "printId": "CH-D1-02", "quantity": 2 },
+      { "cardId": "CH-D1-03", "printId": "CH-D1-03", "quantity": 1 },
+      { "cardId": "CH-D1-04", "printId": "CH-D1-04", "quantity": 1 },
+      { "cardId": "CH-D1-05", "printId": "CH-D1-05", "quantity": 1 },
+      { "cardId": "CH-D1-06", "printId": "CH-D1-06", "quantity": 1 },
+      { "cardId": "CH-D1-07", "printId": "CH-D1-07", "quantity": 1 },
+      { "cardId": "CH-D1-08", "printId": "CH-D1-08", "quantity": 1 },
+      { "cardId": "CH-D1-09", "printId": "CH-D1-09", "quantity": 1 },
+      { "cardId": "CH-D1-10", "printId": "CH-D1-10", "quantity": 1 },
+      { "cardId": "CH-D1-11", "printId": "CH-D1-11", "quantity": 1 },
+      { "cardId": "SH-01", "printId": "SH-01", "quantity": 1 },
+      { "cardId": "CH-D1-12", "printId": "CH-D1-12", "quantity": 1 },
+      { "cardId": "CH-D1-13", "printId": "CH-D1-13", "quantity": 1 },
+      { "cardId": "CH-D1-14", "printId": "CH-D1-14", "quantity": 1 },
+      { "cardId": "CH-D1-15", "printId": "CH-D1-15", "quantity": 1 },
+      { "cardId": "CH-D1-16", "printId": "CH-D1-16", "quantity": 1 },
+      { "cardId": "CH-D1-17", "printId": "CH-D1-17", "quantity": 1 },
+      { "cardId": "CH-D1-18", "printId": "CH-D1-18", "quantity": 1 },
+      { "cardId": "SH-02", "printId": "SH-02", "quantity": 1 },
+      { "cardId": "CH-D1-19", "printId": "CH-D1-19", "quantity": 1 },
+      { "cardId": "CH-D1-20", "printId": "CH-D1-20", "quantity": 1 }
+    ],
+    "evolutionZone": [
+      { "cardId": "CH-D1-E1", "printId": "CH-D1-E1", "quantity": 1 },
+      { "cardId": "CH-D1-E2", "printId": "CH-D1-E2", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "overtime-and-outage",
+    "universeId": "corporate-hazzard",
+    "name": "Overtime & Outage",
+    "description": "Sales & IT Ops tempo deck — direct sprints, double attacks, hostile poaches, outage locks, and Midnight Server Room pressure.",
+    "affinityIndices": [1, 2],
+    "reserveZone": [
+      { "cardId": "CH-D2-01", "printId": "CH-D2-01", "quantity": 2 },
+      { "cardId": "CH-D2-02", "printId": "CH-D2-02", "quantity": 2 },
+      { "cardId": "CH-D2-03", "printId": "CH-D2-03", "quantity": 1 },
+      { "cardId": "CH-D2-04", "printId": "CH-D2-04", "quantity": 1 },
+      { "cardId": "CH-D2-05", "printId": "CH-D2-05", "quantity": 1 },
+      { "cardId": "CH-D2-06", "printId": "CH-D2-06", "quantity": 1 },
+      { "cardId": "CH-D2-07", "printId": "CH-D2-07", "quantity": 1 },
+      { "cardId": "CH-D2-08", "printId": "CH-D2-08", "quantity": 1 },
+      { "cardId": "CH-D2-09", "printId": "CH-D2-09", "quantity": 1 },
+      { "cardId": "CH-D2-10", "printId": "CH-D2-10", "quantity": 1 },
+      { "cardId": "CH-D2-11", "printId": "CH-D2-11", "quantity": 1 },
+      { "cardId": "SH-01", "printId": "SH-01", "quantity": 1 },
+      { "cardId": "CH-D2-12", "printId": "CH-D2-12", "quantity": 1 },
+      { "cardId": "CH-D2-13", "printId": "CH-D2-13", "quantity": 1 },
+      { "cardId": "CH-D2-14", "printId": "CH-D2-14", "quantity": 1 },
+      { "cardId": "CH-D2-15", "printId": "CH-D2-15", "quantity": 1 },
+      { "cardId": "CH-D2-16", "printId": "CH-D2-16", "quantity": 1 },
+      { "cardId": "CH-D2-17", "printId": "CH-D2-17", "quantity": 1 },
+      { "cardId": "CH-D2-18", "printId": "CH-D2-18", "quantity": 1 },
+      { "cardId": "SH-02", "printId": "SH-02", "quantity": 1 },
+      { "cardId": "CH-D2-19", "printId": "CH-D2-19", "quantity": 1 },
+      { "cardId": "CH-D2-20", "printId": "CH-D2-20", "quantity": 1 }
+    ],
+    "evolutionZone": [
+      { "cardId": "CH-D2-E1", "printId": "CH-D2-E1", "quantity": 1 },
+      { "cardId": "CH-D2-E2", "printId": "CH-D2-E2", "quantity": 1 }
+    ]
+  }
+]

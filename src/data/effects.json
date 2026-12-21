@@ -435,5 +435,748 @@
       "role": "BUFF",
       "priority": 84
     }
+  },
+  "CH_EFF_SHREDDER_SPECIALIST_REVEAL": {
+    "id": "CH_EFF_SHREDDER_SPECIALIST_REVEAL",
+    "name": "Shredder Specialist — Discard Archive",
+    "mode": "BLOCK",
+    "trigger": "ON_REVEAL",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "EXILE_FROM_DISCARD",
+        "target": "ANY_DISCARD",
+        "count": 2
+      }
+    ],
+    "aiMeta": {
+      "role": "UTILITY",
+      "priority": 74
+    }
+  },
+  "CH_EFF_COMPLIANCE_INSPECTOR_DEPLOY": {
+    "id": "CH_EFF_COMPLIANCE_INSPECTOR_DEPLOY",
+    "name": "Compliance Inspector — Blind Hand Audit",
+    "mode": "BLOCK",
+    "trigger": "ON_DEPLOY",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "DISCARD",
+        "count": 1,
+        "discardMode": "OPPONENT_BLIND"
+      }
+    ],
+    "aiMeta": {
+      "role": "DISCARD",
+      "priority": 82
+    }
+  },
+  "CH_EFF_TEMP_ARCHIVIST_EXIT": {
+    "id": "CH_EFF_TEMP_ARCHIVIST_EXIT",
+    "name": "Temp Archivist — Public Desk Call-In",
+    "mode": "BLOCK",
+    "trigger": "ON_FALLEN",
+    "hardOncePerTurn": true,
+    "boundUniverseId": "corporate-hazzard",
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "RANK_UP_FROM_RESERVE",
+        "affinityIndices": [3],
+        "maxLevel": 3,
+        "stance": "DEFENSE"
+      }
+    ],
+    "aiMeta": {
+      "role": "UTILITY",
+      "priority": 78
+    }
+  },
+  "CH_EFF_RECORDS_NOTARY_ACTIVE": {
+    "id": "CH_EFF_RECORDS_NOTARY_ACTIVE",
+    "name": "Records Notary — Archive Recycle & Draw",
+    "mode": "BLOCK",
+    "trigger": "ACTIVE_OPT",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "SHUFFLE_DISCARD_TO_RESERVE",
+        "target": "SELF",
+        "count": 3,
+        "drawCount": 1
+      }
+    ],
+    "aiMeta": {
+      "role": "DRAW",
+      "priority": 80
+    }
+  },
+  "CH_EFF_NIGHT_GUARD_ACTIVE": {
+    "id": "CH_EFF_NIGHT_GUARD_ACTIVE",
+    "name": "Night Guard — Self Conceal",
+    "mode": "BLOCK",
+    "trigger": "ACTIVE_OPT",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "FORCE_CONCEAL",
+        "target": "SELF"
+      }
+    ],
+    "aiMeta": {
+      "role": "UTILITY",
+      "priority": 62
+    }
+  },
+  "CH_EFF_TAX_AUDIT_CHIEF_ONGOING": {
+    "id": "CH_EFF_TAX_AUDIT_CHIEF_ONGOING",
+    "name": "Tax Audit Chief — Red Tape Moratorium",
+    "mode": "BLOCK",
+    "trigger": "ONGOING",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "DISABLE_STRATEGY_TYPE",
+        "strategyType": "TRAP",
+        "scope": "BOTH"
+      }
+    ],
+    "aiMeta": {
+      "role": "NEGATE",
+      "priority": 84
+    }
+  },
+  "CH_EFF_OVERTIME_PAYROLL_DEPLOY": {
+    "id": "CH_EFF_OVERTIME_PAYROLL_DEPLOY",
+    "name": "Overtime Payroll Lead — Auditor Recall",
+    "mode": "BLOCK",
+    "trigger": "ON_DEPLOY",
+    "hardOncePerTurn": true,
+    "boundUniverseId": "corporate-hazzard",
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "RANK_UP_FROM_DISCARD",
+        "targetPlayer": "SELF",
+        "tagIndices": [3],
+        "maxLevel": 4,
+        "stance": "DEFENSE"
+      }
+    ],
+    "aiMeta": {
+      "role": "UTILITY",
+      "priority": 84
+    }
+  },
+  "CH_EFF_CROSS_OUT_REDACTION": {
+    "id": "CH_EFF_CROSS_OUT_REDACTION",
+    "name": "Cross-Out Redaction — Void Concealed Removal",
+    "mode": "BLOCK",
+    "trigger": "INSTANT",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "DESTROY_UNIT",
+        "target": "ENEMY_UNIT",
+        "targetScope": "SINGLE",
+        "filter": "CONCEALED",
+        "destination": "VOID"
+      }
+    ],
+    "aiMeta": {
+      "role": "REMOVAL",
+      "priority": 82
+    }
+  },
+  "CH_EFF_HR_PERFORMANCE_REVIEW": {
+    "id": "CH_EFF_HR_PERFORMANCE_REVIEW",
+    "name": "HR Performance Review — Modal Choice",
+    "mode": "BLOCK",
+    "trigger": "INSTANT",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "MODAL_CHOICE",
+        "options": [
+          {
+            "label": "Blind Audit",
+            "step": {
+              "action": "DISCARD",
+              "count": 1,
+              "discardMode": "OPPONENT_BLIND"
+            }
+          },
+          {
+            "label": "Wellness Draw",
+            "step": {
+              "action": "DRAW_CARDS",
+              "target": "SELF",
+              "count": 1
+            }
+          }
+        ]
+      }
+    ],
+    "aiMeta": {
+      "role": "UTILITY",
+      "priority": 80
+    }
+  },
+  "CH_EFF_NOTICE_OF_AUDIT": {
+    "id": "CH_EFF_NOTICE_OF_AUDIT",
+    "name": "Notice of Audit — Revealed Hand Discard",
+    "mode": "BLOCK",
+    "trigger": "INSTANT",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "DISCARD",
+        "count": 1,
+        "discardMode": "OPPONENT_REVEALED"
+      }
+    ],
+    "aiMeta": {
+      "role": "DISCARD",
+      "priority": 84
+    }
+  },
+  "CH_EFF_INTERNAL_JOB_POSTING": {
+    "id": "CH_EFF_INTERNAL_JOB_POSTING",
+    "name": "Internal Job Posting — Lv4 Unit Search",
+    "mode": "BLOCK",
+    "trigger": "INSTANT",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "SEARCH_RESERVE",
+        "count": 1,
+        "maxLevel": 4,
+        "unitOnly": true
+      }
+    ],
+    "aiMeta": {
+      "role": "DRAW",
+      "priority": 82
+    }
+  },
+  "CH_EFF_CLOSED_WINDOW_POLICY": {
+    "id": "CH_EFF_CLOSED_WINDOW_POLICY",
+    "name": "Closed Window Policy — Discard Zone Lock",
+    "mode": "BLOCK",
+    "trigger": "AURA",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "AURA_LOCK",
+        "mode": "LOCK_DISCARD"
+      }
+    ],
+    "aiMeta": {
+      "role": "UTILITY",
+      "priority": 72
+    }
+  },
+  "CH_EFF_CONFISCATED_BRIEFCASE": {
+    "id": "CH_EFF_CONFISCATED_BRIEFCASE",
+    "name": "Confiscated Briefcase — Hostile Gear Debuff",
+    "mode": "BLOCK",
+    "trigger": "RELIC",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "MODIFY_STATS",
+        "target": "EQUIPPED_UNIT",
+        "atkDelta": -500,
+        "defDelta": -300,
+        "duration": "CONTINUOUS"
+      }
+    ],
+    "aiMeta": {
+      "role": "REMOVAL",
+      "priority": 78
+    }
+  },
+  "CH_EFF_CITY_HALL_BASEMENT": {
+    "id": "CH_EFF_CITY_HALL_BASEMENT",
+    "name": "City Hall Basement — Finance & Public Desk Field",
+    "mode": "BLOCK",
+    "trigger": "DIVINE_INTERVENTION",
+    "hardOncePerTurn": false,
+    "boundUniverseId": "corporate-hazzard",
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "MODIFY_STATS",
+        "target": "ALL_UNITS",
+        "atkDelta": 200,
+        "defDelta": 300,
+        "duration": "CONTINUOUS",
+        "affinityIndices": [0, 3]
+      }
+    ],
+    "aiMeta": {
+      "role": "TERRAIN",
+      "priority": 84
+    }
+  },
+  "CH_EFF_AUTOMATED_VOICEMAIL": {
+    "id": "CH_EFF_AUTOMATED_VOICEMAIL",
+    "name": "Automated Voicemail — Reflect Attack Damage",
+    "mode": "BLOCK",
+    "trigger": "SNARE",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "REFLECT_ATTACK_DAMAGE"
+      }
+    ],
+    "aiMeta": {
+      "role": "BURN",
+      "priority": 90
+    }
+  },
+  "CH_EFF_MANDATORY_SHRED_EVENT": {
+    "id": "CH_EFF_MANDATORY_SHRED_EVENT",
+    "name": "Mandatory Shred Event — Specialist Burn Snare",
+    "mode": "BLOCK",
+    "trigger": "SNARE",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "DEAL_EFFECT_DAMAGE",
+        "target": "OPPONENT",
+        "amount": 300,
+        "scaling": "PER_FACE_UP_SPECIAL"
+      }
+    ],
+    "aiMeta": {
+      "role": "BURN",
+      "priority": 80
+    }
+  },
+  "CH_EFF_JOINT_AUDIT_COMMITTEE_ONGOING": {
+    "id": "CH_EFF_JOINT_AUDIT_COMMITTEE_ONGOING",
+    "name": "Joint Audit Committee — Combat Void Exile",
+    "mode": "BLOCK",
+    "trigger": "ONGOING",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "EXILE_COMBAT_DEFEATED"
+      }
+    ],
+    "aiMeta": {
+      "role": "REMOVAL",
+      "priority": 86
+    }
+  },
+  "CH_EFF_OVERNIGHT_TAX_TASKFORCE_ACTIVE": {
+    "id": "CH_EFF_OVERNIGHT_TAX_TASKFORCE_ACTIVE",
+    "name": "Overnight Tax Taskforce — Force Conceal Enemy",
+    "mode": "BLOCK",
+    "trigger": "ACTIVE_OPT",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "FORCE_CONCEAL",
+        "target": "ENEMY_UNIT"
+      }
+    ],
+    "aiMeta": {
+      "role": "UTILITY",
+      "priority": 82
+    }
+  },
+  "CH_EFF_BOUNCED_EMAIL_REVEAL": {
+    "id": "CH_EFF_BOUNCED_EMAIL_REVEAL",
+    "name": "Bounced Email Courier — Return Unit to Hand",
+    "mode": "BLOCK",
+    "trigger": "ON_REVEAL",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "RETURN_TO_HAND",
+        "target": "ENEMY_UNIT"
+      }
+    ],
+    "aiMeta": {
+      "role": "REMOVAL",
+      "priority": 84
+    }
+  },
+  "CH_EFF_SUBWAY_SPRINTER_ONGOING": {
+    "id": "CH_EFF_SUBWAY_SPRINTER_ONGOING",
+    "name": "Subway Sprinter — Direct Attack",
+    "mode": "BLOCK",
+    "trigger": "ONGOING",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "CAN_ATTACK_DIRECTLY",
+        "target": "SELF"
+      }
+    ],
+    "aiMeta": {
+      "role": "BURN",
+      "priority": 76
+    }
+  },
+  "CH_EFF_DUAL_MONITOR_ONGOING": {
+    "id": "CH_EFF_DUAL_MONITOR_ONGOING",
+    "name": "Dual-Monitor Multitasker — Double Attack",
+    "mode": "BLOCK",
+    "trigger": "ONGOING",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "MULTI_ATTACK",
+        "maxAttacks": 2
+      }
+    ],
+    "aiMeta": {
+      "role": "BUFF",
+      "priority": 78
+    }
+  },
+  "CH_EFF_SPAM_TICKET_BOT_EXIT": {
+    "id": "CH_EFF_SPAM_TICKET_BOT_EXIT",
+    "name": "Spam Ticket Bot — Reserve Mill",
+    "mode": "BLOCK",
+    "trigger": "ON_FALLEN",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "MILL_RESERVE",
+        "target": "OPPONENT",
+        "count": 2
+      }
+    ],
+    "aiMeta": {
+      "role": "UTILITY",
+      "priority": 72
+    }
+  },
+  "CH_EFF_LAST_TRAIN_CONTRACTOR_ONGOING": {
+    "id": "CH_EFF_LAST_TRAIN_CONTRACTOR_ONGOING",
+    "name": "Last-Train Contractor — End Phase Bounce",
+    "mode": "BLOCK",
+    "trigger": "ONGOING",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "AUTO_RETURN_TO_HAND_END"
+      }
+    ],
+    "aiMeta": {
+      "role": "UTILITY",
+      "priority": 68
+    }
+  },
+  "CH_EFF_FLOOR_LEAD_RECRUITER_DEPLOY": {
+    "id": "CH_EFF_FLOOR_LEAD_RECRUITER_DEPLOY",
+    "name": "Floor Lead Recruiter — Hand Call-In",
+    "mode": "BLOCK",
+    "trigger": "ON_DEPLOY",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "RANK_UP_FROM_HAND",
+        "maxLevel": 3,
+        "stance": "ATTACK"
+      }
+    ],
+    "aiMeta": {
+      "role": "UTILITY",
+      "priority": 82
+    }
+  },
+  "CH_EFF_SENIOR_INCIDENT_LEAD_DEPLOY": {
+    "id": "CH_EFF_SENIOR_INCIDENT_LEAD_DEPLOY",
+    "name": "Senior Incident Lead — Strategy Zone Sweep",
+    "mode": "BLOCK",
+    "trigger": "ON_DEPLOY",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "RETURN_STRATEGY_TO_HAND",
+        "target": "ALL_STRATEGY"
+      }
+    ],
+    "aiMeta": {
+      "role": "REMOVAL",
+      "priority": 84
+    }
+  },
+  "CH_EFF_HEADHUNTER_POACH": {
+    "id": "CH_EFF_HEADHUNTER_POACH",
+    "name": "Headhunter Poach — Temporary Control",
+    "mode": "BLOCK",
+    "trigger": "INSTANT",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "TAKE_CONTROL",
+        "duration": "UNTIL_END_OF_TURN",
+        "faceUpOnly": true
+      }
+    ],
+    "aiMeta": {
+      "role": "REMOVAL",
+      "priority": 88
+    }
+  },
+  "CH_EFF_UNASSIGNED_LEGACY_PROJECT": {
+    "id": "CH_EFF_UNASSIGNED_LEGACY_PROJECT",
+    "name": "Unassigned Legacy Project — Special Deploy to Opponent",
+    "mode": "BLOCK",
+    "trigger": "ONGOING",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "SPECIAL_DEPLOY_TO_OPPONENT",
+        "sacrificeEnemyCount": 2
+      }
+    ],
+    "aiMeta": {
+      "role": "REMOVAL",
+      "priority": 84
+    }
+  },
+  "CH_EFF_BACKLOG_VACUUM": {
+    "id": "CH_EFF_BACKLOG_VACUUM",
+    "name": "Backlog Vacuum — Work Gear Hostile Control",
+    "mode": "BLOCK",
+    "trigger": "RELIC",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "RELIC_STEAL"
+      }
+    ],
+    "aiMeta": {
+      "role": "REMOVAL",
+      "priority": 90
+    }
+  },
+  "CH_EFF_ALL_HANDS_GLASS_ROOM": {
+    "id": "CH_EFF_ALL_HANDS_GLASS_ROOM",
+    "name": "All-Hands Glass Room — No Conceal Aura",
+    "mode": "BLOCK",
+    "trigger": "AURA",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "AURA_LOCK",
+        "mode": "NO_CONCEAL"
+      }
+    ],
+    "aiMeta": {
+      "role": "UTILITY",
+      "priority": 74
+    }
+  },
+  "CH_EFF_SCHEDULED_OUTAGE_NOTICE": {
+    "id": "CH_EFF_SCHEDULED_OUTAGE_NOTICE",
+    "name": "Scheduled Outage Notice — High-ATK Attack Lock",
+    "mode": "BLOCK",
+    "trigger": "AURA",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "AURA_LOCK",
+        "mode": "LOCK_ATTACK",
+        "atkThreshold": 1500,
+        "endPhaseHpCost": 300
+      }
+    ],
+    "aiMeta": {
+      "role": "UTILITY",
+      "priority": 68
+    }
+  },
+  "CH_EFF_FRESH_INBOX_RESET": {
+    "id": "CH_EFF_FRESH_INBOX_RESET",
+    "name": "Fresh Inbox Reset — Mutual Hand Redraw",
+    "mode": "BLOCK",
+    "trigger": "INSTANT",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "SHUFFLE_HAND_REDRAW",
+        "target": "BOTH"
+      }
+    ],
+    "aiMeta": {
+      "role": "DRAW",
+      "priority": 70
+    }
+  },
+  "CH_EFF_MIDNIGHT_SERVER_ROOM": {
+    "id": "CH_EFF_MIDNIGHT_SERVER_ROOM",
+    "name": "Midnight Server Room — Sales & IT Ops Field",
+    "mode": "BLOCK",
+    "trigger": "DIVINE_INTERVENTION",
+    "hardOncePerTurn": false,
+    "boundUniverseId": "corporate-hazzard",
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "MODIFY_STATS",
+        "target": "ALL_UNITS",
+        "atkDelta": 300,
+        "defDelta": -100,
+        "duration": "CONTINUOUS",
+        "affinityIndices": [1, 2]
+      }
+    ],
+    "aiMeta": {
+      "role": "TERRAIN",
+      "priority": 84
+    }
+  },
+  "CH_EFF_TOTAL_SERVER_CRASH": {
+    "id": "CH_EFF_TOTAL_SERVER_CRASH",
+    "name": "Total Server Crash — Mutual Burn Dismissal",
+    "mode": "BLOCK",
+    "trigger": "SNARE",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "DESTROY_UNIT",
+        "target": "ENEMY_UNIT",
+        "targetScope": "SINGLE",
+        "faceUpOnly": true,
+        "dealTargetAtkToBoth": true
+      }
+    ],
+    "aiMeta": {
+      "role": "REMOVAL",
+      "priority": 86
+    }
+  },
+  "CH_EFF_IT_FIREWALL_PATCH": {
+    "id": "CH_EFF_IT_FIREWALL_PATCH",
+    "name": "IT Firewall Patch — Destruction Protection Snare",
+    "mode": "BLOCK",
+    "trigger": "SNARE",
+    "hardOncePerTurn": false,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "PROTECT_FROM_DESTRUCTION",
+        "scope": "OWN_UNITS",
+        "protectFrom": "ANY",
+        "oncePerTurn": true
+      }
+    ],
+    "aiMeta": {
+      "role": "UTILITY",
+      "priority": 82
+    }
+  },
+  "CH_EFF_CRUNCH_TIME_STRIKE_ACTIVE": {
+    "id": "CH_EFF_CRUNCH_TIME_STRIKE_ACTIVE",
+    "name": "Crunch-Time Strike Team — Pay HP Surge",
+    "mode": "BLOCK",
+    "trigger": "ACTIVE_OPT",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "MODIFY_STATS_PAY_HP",
+        "target": "SELF",
+        "hpCost": 500,
+        "atkDelta": 600,
+        "defDelta": 0,
+        "duration": "UNTIL_END_OF_TURN"
+      }
+    ],
+    "aiMeta": {
+      "role": "BUFF",
+      "priority": 86
+    }
+  },
+  "CH_EFF_ROOT_CAUSE_WAR_ROOM_ACTIVE": {
+    "id": "CH_EFF_ROOT_CAUSE_WAR_ROOM_ACTIVE",
+    "name": "Root-Cause War Room — Absorb Enemy as Work Gear",
+    "mode": "BLOCK",
+    "trigger": "ACTIVE_OPT",
+    "hardOncePerTurn": true,
+    "cost": { "kind": "NONE" },
+    "condition": { "kind": "NONE" },
+    "steps": [
+      {
+        "action": "RELIC_ABSORB_UNIT"
+      }
+    ],
+    "aiMeta": {
+      "role": "REMOVAL",
+      "priority": 90
+    }
   }
 }
