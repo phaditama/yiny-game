@@ -266,6 +266,340 @@ body,
   animation: cardFlipReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Combat Step 3 Reveal: flips face-up while staying horizontal (-90deg) in Defense Stance */
+@keyframes cardFlipRevealDef {
+  0% {
+    transform: translateY(-3px) rotate(-90deg) scale(0.71) perspective(600px) rotateY(180deg);
+    filter: brightness(1.6);
+  }
+  55% {
+    transform: translateY(-3px) rotate(-90deg) scale(0.76) perspective(600px) rotateY(15deg);
+    filter: brightness(1.3);
+  }
+  100% {
+    transform: translateY(-3px) rotate(-90deg) scale(0.71) perspective(600px) rotateY(0deg);
+    filter: brightness(1);
+  }
+}
+
+.card-flip-reveal-def {
+  animation: cardFlipRevealDef 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Manual Action Phase Reveal: flips face-up AND rotates -90deg -> 0deg upright into Attack Stance */
+@keyframes cardFlipRevealAtk {
+  0% {
+    transform: translateY(-3px) rotate(-90deg) scale(0.74) perspective(600px) rotateY(180deg);
+    filter: brightness(1.55);
+  }
+  55% {
+    transform: translateY(-2px) rotate(-18deg) scale(1.06) perspective(600px) rotateY(14deg);
+    filter: brightness(1.25);
+  }
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1) perspective(600px) rotateY(0deg);
+    filter: brightness(1);
+  }
+}
+
+.card-flip-reveal-atk {
+  animation: cardFlipRevealAtk 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* FORCE_CONCEAL: rotates upright 0deg -> -90deg and flips to Concealed card back */
+@keyframes cardForceConceal {
+  0% {
+    transform: rotate(90deg) scale(1.12) perspective(600px) rotateY(180deg);
+    filter: brightness(1.35);
+  }
+  55% {
+    transform: rotate(16deg) scale(1.04) perspective(600px) rotateY(22deg);
+    filter: brightness(1.1);
+  }
+  100% {
+    transform: rotate(0deg) scale(1) perspective(600px) rotateY(0deg);
+    filter: brightness(1);
+  }
+}
+
+.card-force-conceal {
+  animation: cardForceConceal 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Crisp landing settle on newly arrived board cards */
+@keyframes cardLandSettle {
+  0% {
+    transform: scale(1.08);
+    opacity: 0.88;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.card-land-settle {
+  animation: cardLandSettle 170ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth hand card arrival slide */
+@keyframes handCardEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(14px, 10px, 0) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.hand-card-enter {
+  animation: handCardEnter 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Stack micro-feedback: Reserve / Evolution / Discard pulse, count bump, Void badge pulse, 2-beat shuffle wobble */
+@keyframes stackSlotPulse {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.stack-slot-pulse {
+  animation: stackSlotPulse 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes stackCountBump {
+  0% {
+    transform: translateX(-50%) scale(1);
+  }
+  40% {
+    transform: translateX(-50%) scale(1.26);
+  }
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+.stack-count-bump {
+  animation: stackCountBump 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes voidBadgePulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.85);
+  }
+  45% {
+    transform: scale(1.32);
+    box-shadow: 0 0 18px 5px rgba(168, 85, 247, 0.85);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 10px rgba(168, 85, 247, 0.65);
+  }
+}
+
+.void-badge-pulse {
+  animation: voidBadgePulse 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes stackShuffleWobble {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  20% {
+    transform: translate3d(-4px, -1px, 0) rotate(-3deg);
+  }
+  45% {
+    transform: translate3d(4px, 0, 0) rotate(3deg);
+  }
+  70% {
+    transform: translate3d(-3px, -1px, 0) rotate(-2deg);
+  }
+  88% {
+    transform: translate3d(2px, 0, 0) rotate(1.5deg);
+  }
+}
+
+.stack-shuffle-wobble {
+  animation: stackShuffleWobble 240ms ease-in-out;
+}
+
+/* === FLAT SCREEN-SPACE CARD FLIGHT LAYER KEYFRAMES (GPU transform & opacity only) === */
+@keyframes cardFlightArc {
+  0% {
+    transform: translate3d(var(--fx), var(--fy), 0) translate(-50%, -50%)
+      rotate(var(--r0, 0deg)) scale(var(--s0, 0.92));
+    opacity: var(--o0, 0.96);
+  }
+  48% {
+    transform: translate3d(var(--mx), var(--my), 0) translate(-50%, -50%)
+      rotate(var(--rm, 0deg)) scale(var(--sm, 1.08));
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--tx), var(--ty), 0) translate(-50%, -50%)
+      rotate(var(--r1, 0deg)) scale(var(--s1, 1));
+    opacity: var(--o1, 1);
+  }
+}
+
+.card-flight-arc {
+  animation: cardFlightArc var(--flight-dur, 300ms) cubic-bezier(0.22, 1, 0.36, 1)
+    var(--flight-delay, 0ms) both;
+}
+
+@keyframes cardFlightLiftActivate {
+  0% {
+    transform: translate3d(var(--fx), var(--fy), 0) translate(-50%, -50%)
+      scale(0.95);
+    opacity: 0.9;
+  }
+  35% {
+    transform: translate3d(var(--fx), calc(var(--fy) - 18px), 0) translate(-50%, -50%)
+      scale(1.22);
+    opacity: 1;
+  }
+  78% {
+    transform: translate3d(var(--fx), calc(var(--fy) - 14px), 0) translate(-50%, -50%)
+      scale(1.16);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--tx), var(--ty), 0) translate(-50%, -50%)
+      scale(1);
+    opacity: 0;
+  }
+}
+
+.card-flight-lift {
+  animation: cardFlightLiftActivate var(--flight-dur, 320ms)
+    cubic-bezier(0.22, 1, 0.36, 1) var(--flight-delay, 0ms) both;
+}
+
+@keyframes cardFlightVoidExile {
+  0% {
+    transform: translate3d(var(--fx), var(--fy), 0) translate(-50%, -50%)
+      rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  52% {
+    transform: translate3d(var(--mx), var(--my), 0) translate(-50%, -50%)
+      rotate(125deg) scale(0.72);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(var(--tx), var(--ty), 0) translate(-50%, -50%)
+      rotate(270deg) scale(0.22);
+    opacity: 0;
+  }
+}
+
+.card-flight-void {
+  animation: cardFlightVoidExile var(--flight-dur, 360ms)
+    cubic-bezier(0.4, 0, 0.2, 1) var(--flight-delay, 0ms) both;
+}
+
+@keyframes cardFlightBlindReveal {
+  0% {
+    transform: translate3d(var(--fx), var(--fy), 0) translate(-50%, -50%)
+      scale(0.78);
+    opacity: 0.9;
+  }
+  24% {
+    transform: translate3d(var(--mx), var(--my), 0) translate(-50%, -50%)
+      scale(1.38);
+    opacity: 1;
+  }
+  74% {
+    transform: translate3d(var(--mx), var(--my), 0) translate(-50%, -50%)
+      scale(1.38);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--tx), var(--ty), 0) translate(-50%, -50%)
+      scale(0.84);
+    opacity: 0.25;
+  }
+}
+
+.card-flight-blind {
+  animation: cardFlightBlindReveal var(--flight-dur, 1050ms)
+    cubic-bezier(0.22, 1, 0.36, 1) var(--flight-delay, 0ms) both;
+}
+
+/* Mid-flight flip face opacity swap (back fades out at 45%, face fades in at 45% with rotateY) */
+@keyframes flightBackToFaceBack {
+  0% {
+    transform: perspective(500px) rotateY(0deg);
+    opacity: 1;
+  }
+  44% {
+    transform: perspective(500px) rotateY(88deg);
+    opacity: 1;
+  }
+  46%,
+  100% {
+    transform: perspective(500px) rotateY(90deg);
+    opacity: 0;
+  }
+}
+
+@keyframes flightBackToFaceFront {
+  0%,
+  44% {
+    transform: perspective(500px) rotateY(-90deg);
+    opacity: 0;
+  }
+  46% {
+    transform: perspective(500px) rotateY(-86deg);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(500px) rotateY(0deg);
+    opacity: 1;
+  }
+}
+
+.flight-flip-back {
+  animation: flightBackToFaceBack var(--flip-dur, 280ms) ease-in-out
+    var(--flip-delay, 0ms) both;
+}
+
+.flight-flip-front {
+  animation: flightBackToFaceFront var(--flip-dur, 280ms) ease-in-out
+    var(--flip-delay, 0ms) both;
+}
+
+@keyframes relicBeamZip {
+  0% {
+    stroke-dashoffset: 260;
+    opacity: 0.25;
+  }
+  35% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+.vfx-relic-beam {
+  stroke-dasharray: 260;
+  animation: relicBeamZip var(--flight-dur, 290ms) cubic-bezier(0.22, 1, 0.36, 1)
+    forwards;
+}
+
 @keyframes hitMicroShake {
   0%,
   100% {
@@ -667,6 +1001,22 @@ body,
   .phase-slice-anim,
   .damage-popup-anim,
   .card-flip-reveal,
+  .card-flip-reveal-def,
+  .card-flip-reveal-atk,
+  .card-force-conceal,
+  .card-land-settle,
+  .hand-card-enter,
+  .stack-slot-pulse,
+  .stack-count-bump,
+  .void-badge-pulse,
+  .stack-shuffle-wobble,
+  .card-flight-arc,
+  .card-flight-lift,
+  .card-flight-void,
+  .card-flight-blind,
+  .flight-flip-back,
+  .flight-flip-front,
+  .vfx-relic-beam,
   .hit-micro-shake,
   .impact-flash-anim,
   .clash-ring-pulse,

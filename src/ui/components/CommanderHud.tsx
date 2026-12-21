@@ -182,7 +182,10 @@ export function CommanderHud({
       </div>
 
       {/* Hand Counter Chip */}
-      <div className="flex shrink-0 flex-col items-center justify-center rounded-md border border-amber-400/25 bg-slate-900/90 px-2 py-0.5 font-mono leading-tight shadow-inner">
+      <div
+        data-hand-anchor={position === 'top' ? 'top' : undefined}
+        className="flex shrink-0 flex-col items-center justify-center rounded-md border border-amber-400/25 bg-slate-900/90 px-2 py-0.5 font-mono leading-tight shadow-inner"
+      >
         <span className="text-[7px] font-bold uppercase tracking-wider text-slate-400">
           Hand
         </span>

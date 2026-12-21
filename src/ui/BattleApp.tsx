@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { chooseBotAction, describeBotAction } from '../ai';
 import {
   STARTER_DECKS,
-  affinityIndexToElement,
   getEffectById,
   getStarterDeckById,
   isUnitCard,
@@ -32,13 +31,18 @@ import {
 } from '../engine';
 import { playSfx, triggerHaptic } from './audio/sfx';
 import { AmbientFxLayer } from './components/AmbientFxLayer';
+import {
+  CardFlightLayer,
+  type ActiveCardFlight,
+  type CardFlightSpec,
+} from './components/CardFlightLayer';
 import { ElementIcon, LevelCrest } from './components/CardIcons';
 import {
   CardInspectorDrawer,
   buildContextualCardActions,
 } from './components/CardInspectorDrawer';
 import { CardStackSlot } from './components/CardStackSlot';
-import { CardTile } from './components/CardTile';
+import { CardTile, type CardFlipMode } from './components/CardTile';
 import { ClashModal } from './components/ClashModal';
 import {
   CombatArrowOverlay,
@@ -49,6 +53,7 @@ import {
   CommanderHud,
   type DamagePopupItem,
 } from './components/CommanderHud';
+import { EffectSpotlightBanner } from './components/EffectSpotlightBanner';
 import { FloatingCardInspector } from './components/FloatingCardInspector';
 import {
   MatchSetupModal,
@@ -59,10 +64,29 @@ import { MuteToggleButton } from './components/MuteToggleButton';
 import { PhaseBar } from './components/PhaseBar';
 import { EvolutionModal, PromptModal } from './components/PromptModal';
 import { RelicTetherOverlay } from './components/RelicTetherOverlay';
-import { VfxOverlay, type VfxItem } from './components/VfxOverlay';
+import { SpeedToggleButton } from './components/SpeedToggleButton';
+import {
+  VfxOverlay,
+  type BoardDamagePillItem,
+  type VfxItem,
+} from './components/VfxOverlay';
 import { BattleLogDrawer, ZoneBrowserModal } from './components/ZoneBrowserModal';
 import { useUniverse } from './context/UniverseContext';
 import { DeckEditorApp } from './deck-editor/DeckEditorApp';
+import {
+  buildOpeningDealPlan,
+  buildPresentationPlan,
+  getAiLeadInDelayMs,
+  getBattleSpeed,
+  prefersReducedMotion,
+  subscribeBattleSpeed,
+  type BattleSpeed,
+  type EffectSpotlightData,
+  type PresentationBeat,
+  type PresentationPlan,
+  type VfxSpec,
+  type VisualGhostUnit,
+} from './presentation/playbackQueue';
 import {
   findRelicTetherForStrategy,
   findRelicTethersForUnit,
@@ -79,8 +103,6 @@ import type {
   TargetingMode,
   ZoneBrowserState,
 } from './types';
-
-const AI_STEP_DELAY_MS = 550;
 
 const DEFAULT_CONFIG: MatchConfig = {
   mode: 'VS_AI',
@@ -206,17 +228,16 @@ export function BattleApp() {
   const [autoFollowActive, setAutoFollowActive] = useState<boolean>(true);
   const [swapBanner, setSwapBanner] = useState<string | null>(null);
   const [aiToast, setAiToast] = useState<string | null>(null);
-  const [revealBanner, setRevealBanner] = useState<{
-    cardName: string;
-    subtype: string;
-    text: string;
-    activatesOnFlip: boolean;
-  } | null>(null);
+  const [effectSpotlight, setEffectSpotlight] =
+    useState<EffectSpotlightData | null>(null);
   const [blindDiscardReveal, setBlindDiscardReveal] = useState<{
     targetPlayerName: string;
     cards: Array<{ cardId: string; cardName: string }>;
   } | null>(null);
   const [errorToast, setErrorToast] = useState<string | null>(null);
+  const [battleSpeed, setBattleSpeedState] = useState<BattleSpeed>(() =>
+    getBattleSpeed(),
+  );
 
   // Selection vs. full Inspector Drawer (tapping lifts card + opens anchored FloatingCardInspector + floating pills)
   const [inspected, setInspected] = useState<InspectedLocation | null>(null);
@@ -227,7 +248,7 @@ export function BattleApp() {
   const [zoneBrowser, setZoneBrowser] = useState<ZoneBrowserState | null>(null);
   const [logOpen, setLogOpen] = useState<boolean>(false);
 
-  // Kinetic Visual Feedback States
+  // Kinetic Visual Feedback & Sequenced Event Presentation States
   const [phaseSliceBanner, setPhaseSliceBanner] = useState<{
     id: number;
     title: string;
@@ -236,32 +257,69 @@ export function BattleApp() {
   } | null>(null);
   const [transientArrow, setTransientArrow] =
     useState<CombatArrowTarget | null>(null);
-  const [flippingZoneKey, setFlippingZoneKey] = useState<string | null>(null);
+  const [flipState, setFlipState] = useState<{
+    zoneKey: string;
+    mode: CardFlipMode;
+  } | null>(null);
   const [hitShakeKey, setHitShakeKey] = useState<string | null>(null);
   const [damagePopups, setDamagePopups] = useState<
     Record<PlayerId, DamagePopupItem[]>
   >({ 0: [], 1: [] });
+  const [boardDamagePills, setBoardDamagePills] = useState<BoardDamagePillItem[]>(
+    [],
+  );
   const [resolvingClashPulse, setResolvingClashPulse] = useState<
     Record<string, number>
   >({});
   const [vfxItems, setVfxItems] = useState<VfxItem[]>([]);
+  const [activeFlights, setActiveFlights] = useState<ActiveCardFlight[]>([]);
+  const [hiddenFlightZones, setHiddenFlightZones] = useState<string[]>([]);
+  const [hiddenFlightHandIds, setHiddenFlightHandIds] = useState<string[]>([]);
+  const [landingZoneKeys, setLandingZoneKeys] = useState<string[]>([]);
+  const [reserveShuffleTick, setReserveShuffleTick] = useState<
+    Record<PlayerId, number>
+  >({ 0: 0, 1: 0 });
   const [lungeState, setLungeState] = useState<{
     zoneKey: string;
     dir: 'up' | 'down';
   } | null>(null);
   const [lethalShaking, setLethalShaking] = useState<boolean>(false);
-  const [victoryDelayActive, setVictoryDelayActive] = useState<boolean>(false);
+  const [ghostUnits, setGhostUnits] = useState<Record<string, VisualGhostUnit>>(
+    {},
+  );
+  const [visualHpOverrides, setVisualHpOverrides] = useState<Partial<
+    Record<PlayerId, number>
+  > | null>(null);
+  const [playbackQueueBusy, setPlaybackQueueBusy] = useState<boolean>(false);
 
   const popupIdRef = useRef<number>(1);
+  const boardPillIdRef = useRef<number>(1);
   const sliceIdRef = useRef<number>(1);
   const vfxIdRef = useRef<number>(1);
-  const prevClashStackRef = useRef<Array<{ zoneKey: string; linkNum: number }>>(
-    [],
-  );
+  const flightIdRef = useRef<number>(1);
+  const spotlightIdRef = useRef<number>(1);
+  const aiToastTimerRef = useRef<number | null>(null);
+  const aiToastActiveRef = useRef<boolean>(false);
+  const transientTimersRef = useRef<Set<number>>(new Set());
+  const playbackRef = useRef<{
+    beats: PresentationBeat[];
+    index: number;
+    timerId: number | null;
+    deferredBlindDiscard: PresentationPlan['blindDiscardReveal'];
+    generation: number;
+  }>({
+    beats: [],
+    index: 0,
+    timerId: null,
+    deferredBlindDiscard: null,
+    generation: 0,
+  });
 
   const shellRef = useRef<HTMLDivElement | null>(null);
   const tableContainerRef = useRef<HTMLDivElement | null>(null);
   const boardRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => subscribeBattleSpeed(setBattleSpeedState), []);
 
   const isVsAi = config.mode === 'VS_AI';
   const aiPlayerId: PlayerId = opponentId(humanPlayerId);
@@ -302,23 +360,56 @@ export function BattleApp() {
     }, 2400);
   };
 
-  const showAiActionBanner = (msg: string) => {
-    setAiToast(msg);
-    window.setTimeout(() => {
-      setAiToast((curr) => (curr === msg ? null : curr));
-    }, 2200);
+  const clearAiToastTimer = () => {
+    if (aiToastTimerRef.current !== null) {
+      window.clearTimeout(aiToastTimerRef.current);
+      aiToastTimerRef.current = null;
+    }
   };
+
+  const scheduleAiToastClear = (delayMs: number) => {
+    clearAiToastTimer();
+    aiToastTimerRef.current = window.setTimeout(() => {
+      aiToastActiveRef.current = false;
+      setAiToast(null);
+      aiToastTimerRef.current = null;
+    }, delayMs);
+  };
+
+  const showAiActionBanner = (msg: string, holdUntilQueueDone: boolean) => {
+    clearAiToastTimer();
+    aiToastActiveRef.current = true;
+    setAiToast(msg);
+    if (!holdUntilQueueDone) {
+      scheduleAiToastClear(battleSpeed === 'FAST' ? 1100 : 1800);
+    }
+  };
+
+  const scheduleTransient = (fn: () => void, delayMs: number): number => {
+    const tid = window.setTimeout(() => {
+      transientTimersRef.current.delete(tid);
+      fn();
+    }, delayMs);
+    transientTimersRef.current.add(tid);
+    return tid;
+  };
+
+  const clearAllTransientTimers = useCallback(() => {
+    transientTimersRef.current.forEach((tid) => window.clearTimeout(tid));
+    transientTimersRef.current.clear();
+  }, []);
 
   const triggerPhaseSlice = (
     title: string,
     subtitle: string,
     tone: 'turn-you' | 'turn-enemy' | 'combat',
+    durationMs = 700,
   ) => {
     const id = ++sliceIdRef.current;
     setPhaseSliceBanner({ id, title, subtitle, tone });
-    window.setTimeout(() => {
+    scheduleTransient(() => {
       setPhaseSliceBanner((curr) => (curr?.id === id ? null : curr));
-    }, 700);
+    }, durationMs);
   };
 
   const spawnDamagePopup = (
@@ -332,536 +423,497 @@ export function BattleApp() {
       ...prev,
       [playerId]: [...prev[playerId], { id, amount, kind }],
     }));
-    window.setTimeout(() => {
+    scheduleTransient(() => {
       setDamagePopups((prev) => ({
         ...prev,
         [playerId]: prev[playerId].filter((p) => p.id !== id),
       }));
-    }, 950);
+    }, 960);
+  };
+
+  const spawnBoardDamagePill = (targetKey: string, text: string) => {
+    const id = ++boardPillIdRef.current;
+    setBoardDamagePills((prev) => [...prev, { id, targetKey, text }]);
+    scheduleTransient(() => {
+      setBoardDamagePills((prev) => prev.filter((p) => p.id !== id));
+    }, 960);
   };
 
   const triggerHitShake = (zoneKey: string) => {
     setHitShakeKey(zoneKey);
-    window.setTimeout(() => {
+    scheduleTransient(() => {
       setHitShakeKey((curr) => (curr === zoneKey ? null : curr));
-    }, 240);
+    }, 300);
   };
 
-  const spawnVfx = (
-    item:
-      | Omit<Extract<VfxItem, { kind: 'SLASH' }>, 'id'>
-      | Omit<Extract<VfxItem, { kind: 'BLOCKED_SPARK' }>, 'id'>
-      | Omit<Extract<VfxItem, { kind: 'DESTROY_EXPLOSION' }>, 'id'>
-      | Omit<Extract<VfxItem, { kind: 'FALLEN_FADE' }>, 'id'>
-      | Omit<Extract<VfxItem, { kind: 'BREAK_RING' }>, 'id'>
-      | Omit<Extract<VfxItem, { kind: 'PIERCE_STREAK' }>, 'id'>
-      | Omit<Extract<VfxItem, { kind: 'FORTIFY_SHIELD' }>, 'id'>
-      | Omit<Extract<VfxItem, { kind: 'OPEN_FLANK_CRACK' }>, 'id'>
-      | Omit<Extract<VfxItem, { kind: 'PROMOTE_CONVERGE' }>, 'id'>
-      | Omit<Extract<VfxItem, { kind: 'EVOLVE_VORTEX' }>, 'id'>
-      | Omit<Extract<VfxItem, { kind: 'SNARE_RING' }>, 'id'>
-      | Omit<Extract<VfxItem, { kind: 'COUNTER_SHATTER' }>, 'id'>
-      | Omit<Extract<VfxItem, { kind: 'RELIC_SNAP' }>, 'id'>
-      | Omit<Extract<VfxItem, { kind: 'LETHAL_FLASH' }>, 'id'>,
-    durationMs = 360,
-  ) => {
+  const spawnVfx = (item: VfxSpec, durationMs = 360) => {
     const id = ++vfxIdRef.current;
     const entry = { ...item, id } as VfxItem;
     setVfxItems((prev) => [...prev, entry]);
-    window.setTimeout(() => {
+    scheduleTransient(() => {
       setVfxItems((prev) => prev.filter((v) => v.id !== id));
     }, durationMs);
   };
 
-  // Track active Clash links and pulse them in reverse LIFO order as the stack unwinds
+  const spawnFlights = (specs: CardFlightSpec[]) => {
+    if (specs.length === 0) return;
+    const entries: ActiveCardFlight[] = specs.map((spec) => ({
+      ...spec,
+      id: ++flightIdRef.current,
+    }));
+    setActiveFlights((prev) => [...prev, ...entries]);
+    for (const entry of entries) {
+      const ttl = (entry.delayMs ?? 0) + entry.durationMs + 40;
+      scheduleTransient(() => {
+        setActiveFlights((prev) => prev.filter((f) => f.id !== entry.id));
+      }, ttl);
+    }
+  };
+
+  const triggerLandingSettle = (zoneKeys: string[]) => {
+    if (zoneKeys.length === 0) return;
+    setLandingZoneKeys((prev) => [...new Set([...prev, ...zoneKeys])]);
+    scheduleTransient(() => {
+      setLandingZoneKeys((prev) => prev.filter((k) => !zoneKeys.includes(k)));
+    }, 190);
+  };
+
+  const resetPlaybackQueue = useCallback(() => {
+    const pb = playbackRef.current;
+    pb.generation += 1;
+    if (pb.timerId !== null) {
+      window.clearTimeout(pb.timerId);
+      pb.timerId = null;
+    }
+    pb.beats = [];
+    pb.index = 0;
+    pb.deferredBlindDiscard = null;
+    setEffectSpotlight(null);
+    setGhostUnits({});
+    setVisualHpOverrides(null);
+    setResolvingClashPulse({});
+    setHiddenFlightZones([]);
+    setHiddenFlightHandIds([]);
+    setPlaybackQueueBusy(false);
+  }, []);
+
+  // Clean up all playback, flight, VFX, and toast timers on unmount
   useEffect(() => {
-    if (state.clash && state.clash.stack.length > 0) {
-      const captured: Array<{ zoneKey: string; linkNum: number }> = [];
-      state.clash.stack.forEach((link, idx) => {
-        const key = resolveClashLinkZoneKey(
-          state,
-          link.controller,
-          link.instance.instanceId,
-        );
-        if (key) {
-          captured.push({ zoneKey: key, linkNum: idx + 1 });
-        }
-      });
-      prevClashStackRef.current = captured;
+    return () => {
+      const pb = playbackRef.current;
+      if (pb.timerId !== null) window.clearTimeout(pb.timerId);
+      if (aiToastTimerRef.current !== null) {
+        window.clearTimeout(aiToastTimerRef.current);
+      }
+      clearAllTransientTimers();
+    };
+  }, [clearAllTransientTimers]);
+
+  const stepPlayback = (idx: number, gen: number) => {
+    const pb = playbackRef.current;
+    if (pb.generation !== gen) return;
+
+    if (idx >= pb.beats.length) {
+      pb.timerId = null;
+      pb.beats = [];
+      pb.index = 0;
+      const deferred = pb.deferredBlindDiscard;
+      pb.deferredBlindDiscard = null;
+      setEffectSpotlight(null);
+      setGhostUnits({});
+      setVisualHpOverrides(null);
+      setResolvingClashPulse({});
+      setHiddenFlightZones([]);
+      setHiddenFlightHandIds([]);
+      setPlaybackQueueBusy(false);
+      if (deferred) {
+        setBlindDiscardReveal(deferred);
+      }
+      if (aiToastActiveRef.current) {
+        scheduleAiToastClear(battleSpeed === 'FAST' ? 900 : 1400);
+      }
       return;
     }
 
-    if (!state.clash && prevClashStackRef.current.length > 0) {
-      const toPulse = [...prevClashStackRef.current].reverse(); // LIFO order: N -> 1
-      prevClashStackRef.current = [];
-      const timers: number[] = [];
+    pb.index = idx;
+    const beat = pb.beats[idx];
 
-      toPulse.forEach((entry, stepIdx) => {
-        const tStart = window.setTimeout(() => {
-          setResolvingClashPulse({ [entry.zoneKey]: entry.linkNum });
-        }, stepIdx * 210);
-        timers.push(tStart);
-      });
-      const tEnd = window.setTimeout(() => {
-        setResolvingClashPulse({});
-      }, toPulse.length * 210 + 260);
-      timers.push(tEnd);
-
-      return () => {
-        timers.forEach((t) => window.clearTimeout(t));
-      };
+    if (beat.kind !== 'SPOTLIGHT') {
+      setEffectSpotlight(null);
     }
-  }, [state]);
+    if (beat.kind !== 'CLASH_UNWIND_STEP') {
+      setResolvingClashPulse({});
+    }
+    if (beat.kind !== 'CARD_FLIGHT') {
+      setHiddenFlightZones([]);
+      setHiddenFlightHandIds([]);
+    }
+
+    switch (beat.kind) {
+      case 'PHASE_SLICE': {
+        playSfx('phaseShift');
+        triggerPhaseSlice(beat.title, beat.subtitle, beat.tone, beat.durationMs);
+        break;
+      }
+
+      case 'ACTION_CUE': {
+        if (beat.sfx) {
+          playSfx(
+            beat.sfx,
+            beat.sfxElement !== undefined ? { element: beat.sfxElement } : undefined,
+          );
+        }
+        if (beat.haptic) triggerHaptic(beat.haptic);
+        if (beat.vfx) {
+          for (const v of beat.vfx) {
+            spawnVfx(v.spec, v.durationMs);
+          }
+        }
+        break;
+      }
+
+      case 'CARD_FLIGHT': {
+        if (beat.sfx) playSfx(beat.sfx);
+        if (beat.haptic) triggerHaptic(beat.haptic);
+        if (beat.vfx) {
+          for (const v of beat.vfx) {
+            spawnVfx(v.spec, v.durationMs);
+          }
+        }
+        if (beat.removeGhosts && beat.removeGhosts.length > 0) {
+          const toRm = new Set(beat.removeGhosts);
+          setGhostUnits((prev) => {
+            const next = { ...prev };
+            for (const k of toRm) delete next[k];
+            return next;
+          });
+        }
+        setHiddenFlightZones(beat.hideZoneKeys ?? []);
+        setHiddenFlightHandIds(beat.hideHandIds ?? []);
+        spawnFlights(beat.flights);
+
+        if (beat.landZoneKeys && beat.landZoneKeys.length > 0) {
+          const landKeys = beat.landZoneKeys;
+          scheduleTransient(() => {
+            setHiddenFlightZones((prev) =>
+              prev.filter((k) => !landKeys.includes(k)),
+            );
+            triggerLandingSettle(landKeys);
+          }, Math.max(0, beat.durationMs - 15));
+        }
+        break;
+      }
+
+      case 'SHUFFLE_STACK': {
+        setReserveShuffleTick((prev) => {
+          const next = { ...prev };
+          for (const pId of beat.playerIds) {
+            next[pId] = (next[pId] ?? 0) + 1;
+          }
+          return next;
+        });
+        break;
+      }
+
+      case 'ATTACK_DECLARE': {
+        setLungeState({ zoneKey: beat.lungeZoneKey, dir: beat.lungeDir });
+        scheduleTransient(() => {
+          setLungeState((curr) =>
+            curr?.zoneKey === beat.lungeZoneKey ? null : curr,
+          );
+        }, 250);
+        playSfx('attackSlash', { element: beat.element });
+        const arrowObj = beat.arrow;
+        setTransientArrow(arrowObj);
+        scheduleTransient(() => {
+          setTransientArrow((curr) => (curr === arrowObj ? null : curr));
+        }, 440);
+        break;
+      }
+
+      case 'FLIP_UNIT': {
+        if (beat.sfx) playSfx(beat.sfx);
+        if (beat.mode === 'COMBAT_REVEAL') {
+          setGhostUnits((prev) => {
+            const existing = prev[beat.zoneKey];
+            if (!existing) return prev;
+            const next = { ...prev };
+            if (beat.survived) {
+              delete next[beat.zoneKey];
+            } else {
+              next[beat.zoneKey] = {
+                ...existing,
+                unit: { ...existing.unit, faceUp: true },
+                overrideLive: false,
+              };
+            }
+            return next;
+          });
+        }
+        setFlipState({ zoneKey: beat.zoneKey, mode: beat.mode });
+        scheduleTransient(() => {
+          setFlipState((curr) => (curr?.zoneKey === beat.zoneKey ? null : curr));
+        }, beat.mode === 'FORCE_CONCEAL' ? 420 : 460);
+        break;
+      }
+
+      case 'SPOTLIGHT': {
+        if (beat.sfx) playSfx(beat.sfx);
+        if (beat.haptic) triggerHaptic(beat.haptic);
+        if (beat.vfx) {
+          for (const v of beat.vfx) {
+            spawnVfx(v.spec, v.durationMs);
+          }
+        }
+        if (beat.flights && beat.flights.length > 0) {
+          spawnFlights(beat.flights);
+        }
+        const id = ++spotlightIdRef.current;
+        setEffectSpotlight({ id, ...beat.spotlight });
+        break;
+      }
+
+      case 'COMBAT_IMPACT': {
+        setVisualHpOverrides(null);
+
+        if (beat.outcome === 'BREAK') {
+          playSfx('breakImpact');
+          spawnVfx({ kind: 'BREAK_RING', targetKey: beat.targetKey }, 370);
+          if (
+            beat.hasPiercing &&
+            beat.defenderDamage > 0 &&
+            beat.targetKey.startsWith('deploy-')
+          ) {
+            spawnVfx(
+              {
+                kind: 'PIERCE_STREAK',
+                fromKey: beat.targetKey,
+                toKey: `commander-hp-${beat.defenderPlayer}`,
+              },
+              340,
+            );
+          }
+        } else if (beat.outcome === 'FORTIFY') {
+          playSfx('fortifyRing');
+          spawnVfx({ kind: 'FORTIFY_SHIELD', targetKey: beat.targetKey }, 380);
+        } else if (beat.outcome === 'OPEN_FLANK') {
+          playSfx('openFlankCrack');
+          spawnVfx({ kind: 'OPEN_FLANK_CRACK', targetKey: beat.targetKey }, 360);
+        }
+
+        if (beat.wasBlocked) {
+          playSfx('attackBlocked');
+          spawnVfx({ kind: 'BLOCKED_SPARK', targetKey: beat.targetKey }, 280);
+        } else {
+          triggerHitShake(beat.targetKey);
+          playSfx('damageHit');
+          triggerHaptic('hit');
+          spawnVfx(
+            {
+              kind: 'SLASH',
+              targetKey: beat.targetKey,
+              element: beat.attackerElement,
+            },
+            280,
+          );
+          if (beat.boardDamageText) {
+            spawnBoardDamagePill(beat.targetKey, beat.boardDamageText);
+          }
+        }
+
+        for (const p of beat.damagePopups) {
+          spawnDamagePopup(p.playerId, p.amount, p.kind);
+        }
+        break;
+      }
+
+      case 'DESTROY_UNITS': {
+        if (beat.destroyed.length > 0) {
+          const removeKeys = new Set(beat.destroyed.map((d) => d.zoneKey));
+          setGhostUnits((prev) => {
+            let changed = false;
+            const next = { ...prev };
+            for (const k of removeKeys) {
+              if (next[k]) {
+                delete next[k];
+                changed = true;
+              }
+            }
+            return changed ? next : prev;
+          });
+          playSfx('destroyExplosion');
+          triggerHaptic('explode');
+          for (const d of beat.destroyed) {
+            spawnVfx(
+              {
+                kind: 'DESTROY_EXPLOSION',
+                targetKey: d.zoneKey,
+                element: d.element,
+              },
+              360,
+            );
+          }
+        }
+        if (beat.discardFlights.length > 0) {
+          spawnFlights(beat.discardFlights);
+        }
+        for (const snap of beat.relicSnaps) {
+          scheduleTransient(() => {
+            spawnVfx(
+              { kind: 'RELIC_SNAP', fromKey: snap.fromKey, toKey: snap.toKey },
+              300,
+            );
+          }, 100);
+          if (!prefersReducedMotion()) {
+            scheduleTransient(() => {
+              spawnFlights([
+                {
+                  style: 'ASH_DISCARD',
+                  from: { kind: 'ZONE', zoneKey: snap.toKey },
+                  to: { kind: 'ZONE', zoneKey: `fallen-${snap.owner}` },
+                  faceMode: 'FACE_ONLY',
+                  cardId: snap.cardId,
+                  durationMs: battleSpeed === 'FAST' ? 145 : 260,
+                },
+              ]);
+            }, 220);
+          }
+        }
+        break;
+      }
+
+      case 'HP_CHANGE': {
+        setVisualHpOverrides(null);
+        for (const p of beat.popups) {
+          spawnDamagePopup(p.playerId, p.amount, p.kind);
+        }
+        if (beat.playHitSfx) {
+          playSfx('damageHit');
+          triggerHaptic('hit');
+        }
+        for (const k of beat.shakeKeys) {
+          triggerHitShake(k);
+        }
+        break;
+      }
+
+      case 'CLASH_UNWIND_STEP': {
+        setResolvingClashPulse({ [beat.zoneKey]: beat.linkNum });
+        if (beat.canceledTargetKey) {
+          spawnVfx(
+            { kind: 'COUNTER_SHATTER', targetKey: beat.canceledTargetKey },
+            400,
+          );
+        }
+        if (beat.canceledDiscardFlight) {
+          spawnFlights([beat.canceledDiscardFlight]);
+        }
+        break;
+      }
+
+      case 'LETHAL_FINISH': {
+        if (beat.isHpZero) {
+          setLethalShaking(true);
+          spawnVfx({ kind: 'LETHAL_FLASH' }, 360);
+          triggerHaptic('lethal');
+          scheduleTransient(() => setLethalShaking(false), 270);
+        }
+        scheduleTransient(() => {
+          playSfx(beat.playerWon ? 'victory' : 'defeat');
+        }, 120);
+        break;
+      }
+    }
+
+    if (beat.durationMs <= 0) {
+      stepPlayback(idx + 1, gen);
+      return;
+    }
+
+    pb.timerId = window.setTimeout(() => {
+      stepPlayback(idx + 1, gen);
+    }, beat.durationMs);
+  };
+
+  const skipCurrentSpotlightBeat = () => {
+    const pb = playbackRef.current;
+    if (pb.beats.length === 0) {
+      setEffectSpotlight(null);
+      return;
+    }
+    if (pb.timerId !== null) {
+      window.clearTimeout(pb.timerId);
+      pb.timerId = null;
+    }
+    setEffectSpotlight(null);
+    stepPlayback(pb.index + 1, pb.generation);
+  };
 
   const applyEventsFeedback = (
     prevState: GameState,
     prevLogLen: number,
     next: GameState,
+    action?: GameAction,
     aiActionSummary?: string,
   ) => {
     const newEvents = next.log.slice(prevLogLen);
 
-    if (aiActionSummary) {
-      showAiActionBanner(aiActionSummary);
-    }
-
-    // 1. Phase & Turn Slice Banners + Soft Phase Bell
-    const turnStarted = newEvents.find((ev) => ev.type === 'TURN_STARTED');
-    if (turnStarted && turnStarted.actor !== undefined) {
-      playSfx('phaseShift');
-      const actor = turnStarted.actor;
-      if (isVsAi) {
-        const isYourTurn = actor === humanPlayerId;
-        triggerPhaseSlice(
-          isYourTurn ? 'YOUR TURN' : 'ENEMY TURN',
-          `Turn ${next.turnNumber}`,
-          isYourTurn ? 'turn-you' : 'turn-enemy',
+    const prevClashLinks: Array<{
+      zoneKey: string;
+      linkNum: number;
+      linkId: string;
+    }> = [];
+    if (prevState.clash && prevState.clash.stack.length > 0) {
+      prevState.clash.stack.forEach((link, idx) => {
+        const key = resolveClashLinkZoneKey(
+          prevState,
+          link.controller,
+          link.instance.instanceId,
         );
-      } else {
-        triggerPhaseSlice(
-          `${next.players[actor].name.toUpperCase()}`,
-          `Turn ${next.turnNumber}`,
-          actor === 0 ? 'turn-you' : 'turn-enemy',
-        );
-      }
-    } else if (prevState.phase !== 'COMBAT' && next.phase === 'COMBAT') {
-      playSfx('phaseShift');
-      triggerPhaseSlice(
-        'COMBAT PHASE',
-        'Break +300 • Fortify +500',
-        'combat',
-      );
-    }
-
-    // 1b. Core Action SFX & Tiered Entry / Trap / Negate VFX
-    let playedSfxDraw = false;
-    for (const ev of newEvents) {
-      switch (ev.type) {
-        case 'DRAW_CARD':
-          if (!playedSfxDraw) {
-            playSfx('draw');
-            playedSfxDraw = true;
-          }
-          break;
-        case 'UNIT_DEPLOYED':
-          playSfx('deploy');
-          triggerHaptic('light');
-          break;
-        case 'UNIT_CONCEALED':
-          playSfx('conceal');
-          break;
-        case 'TRAP_SET':
-          playSfx('setTrap');
-          break;
-        case 'UNIT_PROMOTED': {
-          playSfx('promote');
-          triggerHaptic('light');
-          if (ev.actor !== undefined && ev.details?.slot !== undefined) {
-            spawnVfx(
-              {
-                kind: 'PROMOTE_CONVERGE',
-                targetKey: `deploy-${ev.actor}-${ev.details.slot}`,
-              },
-              380,
-            );
-          }
-          break;
+        if (key) {
+          prevClashLinks.push({ zoneKey: key, linkNum: idx + 1, linkId: link.id });
         }
-        case 'UNIT_EVOLVED': {
-          playSfx('evolve');
-          triggerHaptic('hit');
-          if (ev.actor !== undefined && ev.details?.slot !== undefined) {
-            spawnVfx(
-              {
-                kind: 'EVOLVE_VORTEX',
-                targetKey: `deploy-${ev.actor}-${ev.details.slot}`,
-              },
-              460,
-            );
-          }
-          break;
-        }
-        case 'STANCE_SWITCHED':
-        case 'UNIT_FLIPPED_MANUAL':
-          playSfx('stanceSwitch');
-          break;
-        case 'SPELL_ACTIVATED':
-          playSfx('spellCast');
-          break;
-        case 'RELIC_EQUIPPED':
-          playSfx('relicEquip');
-          triggerHaptic('light');
-          break;
-        case 'DIVINE_INTERVENTION_ACTIVATED':
-        case 'DIVINE_INTERVENTION_ACTIVE':
-          playSfx('fieldCast');
-          break;
-        case 'TRAP_ACTIVATED': {
-          const subtype = String(ev.details?.subtype ?? '');
-          if (subtype === 'Counter') {
-            playSfx('trapCounter');
-            triggerHaptic('hit');
-          } else {
-            playSfx('trapSnare');
-            triggerHaptic('light');
-            if (ev.actor !== undefined) {
-              for (const s of [0, 1, 2] as const) {
-                const prevSt = prevState.players[ev.actor].strategyZones[s];
-                const nextSt = next.players[ev.actor].strategyZones[s];
-                if (prevSt && !prevSt.faceUp && (!nextSt || nextSt.faceUp)) {
-                  spawnVfx(
-                    { kind: 'SNARE_RING', targetKey: `strat-${ev.actor}-${s}` },
-                    360,
-                  );
-                  break;
-                }
-              }
-            }
-          }
-          break;
-        }
-        case 'CLASH_CANCELED': {
-          const canceledId = String(ev.details?.canceledLinkId ?? '');
-          const prevLink = prevState.clash?.stack.find(
-            (l) => l.id === canceledId,
-          );
-          if (prevLink) {
-            const targetKey =
-              prevLink.strategySlot !== null
-                ? `strat-${prevLink.controller}-${prevLink.strategySlot}`
-                : 'field';
-            spawnVfx({ kind: 'COUNTER_SHATTER', targetKey }, 400);
-          }
-          break;
-        }
-        case 'CARD_DISCARDED':
-          playSfx('discard');
-          break;
-        case 'UNIT_TO_FALLEN': {
-          const cause = String(ev.details?.cause ?? '');
-          const instId = String(ev.details?.instanceId ?? '');
-          const actor = ev.actor;
-          if (actor !== undefined && instId) {
-            let prevSlot: ZoneSlotIndex | null = null;
-            let unitEl = null;
-            for (const s of [0, 1, 2] as const) {
-              const u = prevState.players[actor].deploymentZones[s];
-              if (u && u.instance.instanceId === instId) {
-                prevSlot = s;
-                const c = requireCardById(u.instance.cardId);
-                unitEl = isUnitCard(c) ? affinityIndexToElement(c.affinityIndex) : null;
-                break;
-              }
-            }
-            if (prevSlot !== null) {
-              const lowerCause = cause.toLowerCase();
-              const isNonDestruction =
-                lowerCause.startsWith('sacrificed') ||
-                lowerCause.startsWith('evolution material');
-              if (isNonDestruction) {
-                spawnVfx(
-                  {
-                    kind: 'FALLEN_FADE',
-                    fromKey: `deploy-${actor}-${prevSlot}`,
-                    toKey: `fallen-${actor}`,
-                  },
-                  300,
-                );
-              } else {
-                playSfx('destroyExplosion');
-                triggerHaptic('explode');
-                spawnVfx(
-                  {
-                    kind: 'DESTROY_EXPLOSION',
-                    targetKey: `deploy-${actor}-${prevSlot}`,
-                    element: unitEl,
-                  },
-                  340,
-                );
-              }
-            }
-          }
-          break;
-        }
-        case 'RELIC_SENT_TO_FALLEN': {
-          const relicInstId = String(ev.details?.instanceId ?? '');
-          if (relicInstId) {
-            outer: for (const rOwner of [0, 1] as const) {
-              for (const rSlot of [0, 1, 2] as const) {
-                const st = prevState.players[rOwner].strategyZones[rSlot];
-                if (
-                  st &&
-                  st.instance.instanceId === relicInstId &&
-                  st.equippedToInstanceId
-                ) {
-                  const uInstId = st.equippedToInstanceId;
-                  for (const uOwner of [0, 1] as const) {
-                    for (const uSlot of [0, 1, 2] as const) {
-                      const u = prevState.players[uOwner].deploymentZones[uSlot];
-                      if (u && u.instance.instanceId === uInstId) {
-                        const fromKey = `deploy-${uOwner}-${uSlot}`;
-                        const toKey = `strat-${rOwner}-${rSlot}`;
-                        window.setTimeout(() => {
-                          spawnVfx({ kind: 'RELIC_SNAP', fromKey, toKey }, 280);
-                        }, 100);
-                        break outer;
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-          break;
-        }
-      }
-    }
-
-    // Check Void Zone growth (exile shimmer)
-    for (const pId of [0, 1] as const) {
-      if (
-        next.players[pId].voidZone.length >
-        prevState.players[pId].voidZone.length
-      ) {
-        playSfx('exile');
-      }
-    }
-
-    // 2. Attack Arrow + Attack Lunge + Element-Tuned Slash SFX
-    const attackDecl = newEvents.find((ev) => ev.type === 'ATTACK_DECLARED');
-    let attackerElement = null;
-    if (attackDecl && attackDecl.actor !== undefined) {
-      const atkPlayer = attackDecl.actor;
-      const defPlayer = opponentId(atkPlayer);
-      const atkSlot = attackDecl.details?.attackerSlot as
-        | ZoneSlotIndex
-        | undefined;
-      const tgtSlot =
-        (attackDecl.details?.targetSlot as ZoneSlotIndex | null | undefined) ??
-        null;
-      if (atkSlot !== undefined) {
-        const atkUnit =
-          prevState.players[atkPlayer].deploymentZones[atkSlot] ??
-          next.players[atkPlayer].deploymentZones[atkSlot];
-        if (atkUnit) {
-          const atkCard = requireCardById(atkUnit.instance.cardId);
-          attackerElement = isUnitCard(atkCard) ? affinityIndexToElement(atkCard.affinityIndex) : null;
-        }
-
-        const lungeKey = `deploy-${atkPlayer}-${atkSlot}`;
-        const lungeDir: 'up' | 'down' =
-          atkPlayer === bottomPlayerId ? 'up' : 'down';
-        setLungeState({ zoneKey: lungeKey, dir: lungeDir });
-        window.setTimeout(() => {
-          setLungeState((curr) => (curr?.zoneKey === lungeKey ? null : curr));
-        }, 250);
-
-        playSfx('attackSlash', { element: attackerElement });
-
-        const arrowObj: CombatArrowTarget = {
-          fromKey: lungeKey,
-          toKey:
-            tgtSlot !== null
-              ? `deploy-${defPlayer}-${tgtSlot}`
-              : `commander-hp-${defPlayer}`,
-          isDirect: tgtSlot === null,
-        };
-        setTransientArrow(arrowObj);
-        window.setTimeout(() => {
-          setTransientArrow((curr) => (curr === arrowObj ? null : curr));
-        }, 440);
-      }
-    }
-
-    // 3. Concealed Unit 3D Flip Animation
-    const flipEv = newEvents.find((ev) => ev.type === 'CONCEALED_FLIPPED');
-    if (
-      flipEv &&
-      flipEv.actor !== undefined &&
-      flipEv.details?.slot !== undefined
-    ) {
-      const flipKey = `deploy-${flipEv.actor}-${flipEv.details.slot}`;
-      setFlippingZoneKey(flipKey);
-      window.setTimeout(() => {
-        setFlippingZoneKey((curr) => (curr === flipKey ? null : curr));
-      }, 480);
-    }
-
-    // 4. Special Unit Reveal Banner (Gold-Edged Slide-In) + Alert Ping
-    const revealEvent = newEvents.find(
-      (ev) => ev.type === 'SPECIAL_UNIT_REVEALED',
-    );
-    if (revealEvent && revealEvent.details) {
-      playSfx('specialReveal');
-      const bannerData = {
-        cardName: String(revealEvent.details.cardName ?? ''),
-        subtype: String(revealEvent.details.subtype ?? ''),
-        text: String(revealEvent.details.text ?? ''),
-        activatesOnFlip: Boolean(revealEvent.details.activatesOnFlip),
-      };
-      setRevealBanner(bannerData);
-      window.setTimeout(() => {
-        setRevealBanner((curr) => (curr === bannerData ? null : curr));
-      }, 2200);
-    }
-
-    // 5. Combat Hit Impact Shake + Break/Fortify/Open Flank Cues + Slash vs Blocked Spark
-    const combatCalc = newEvents.find((ev) => ev.type === 'COMBAT_CALCULATED');
-    if (combatCalc) {
-      const atkPlayer =
-        combatCalc.actor ?? prevState.combat?.attackerPlayer ?? bottomPlayerId;
-      const defPlayer = opponentId(atkPlayer);
-      const atkSlot =
-        (attackDecl?.details?.attackerSlot as ZoneSlotIndex | undefined) ??
-        prevState.combat?.attackerSlot;
-      if (!attackerElement && atkSlot !== undefined) {
-        const u = prevState.players[atkPlayer].deploymentZones[atkSlot];
-        if (u) {
-          const c = requireCardById(u.instance.cardId);
-          attackerElement = isUnitCard(c) ? affinityIndexToElement(c.affinityIndex) : null;
-        }
-      }
-
-      const targetSlotFromDecl =
-        (attackDecl?.details?.targetSlot as ZoneSlotIndex | null | undefined) ??
-        prevState.combat?.targetSlot ??
-        null;
-      const targetKey =
-        targetSlotFromDecl !== null && targetSlotFromDecl !== undefined
-          ? `deploy-${defPlayer}-${targetSlotFromDecl}`
-          : `commander-hp-${defPlayer}`;
-
-      const outcome = String(combatCalc.details?.outcome ?? 'NEUTRAL');
-      const defenderDefeated = Boolean(combatCalc.details?.defenderDefeated);
-      const defenderDamage = Number(combatCalc.details?.defenderDamage ?? 0);
-      const hasPiercing = Boolean(combatCalc.details?.hasPiercing);
-
-      if (outcome === 'BREAK') {
-        playSfx('breakImpact');
-        spawnVfx({ kind: 'BREAK_RING', targetKey }, 350);
-        if (hasPiercing && defenderDamage > 0 && targetSlotFromDecl !== null) {
-          spawnVfx(
-            {
-              kind: 'PIERCE_STREAK',
-              fromKey: targetKey,
-              toKey: `commander-hp-${defPlayer}`,
-            },
-            320,
-          );
-        }
-      } else if (outcome === 'FORTIFY') {
-        playSfx('fortifyRing');
-        spawnVfx({ kind: 'FORTIFY_SHIELD', targetKey }, 360);
-      } else if (outcome === 'OPEN_FLANK') {
-        playSfx('openFlankCrack');
-        spawnVfx({ kind: 'OPEN_FLANK_CRACK', targetKey }, 300);
-      }
-
-      const wasBlocked =
-        targetSlotFromDecl !== null &&
-        !defenderDefeated &&
-        defenderDamage === 0;
-
-      if (wasBlocked) {
-        playSfx('attackBlocked');
-        spawnVfx({ kind: 'BLOCKED_SPARK', targetKey }, 260);
-      } else {
-        triggerHitShake(targetKey);
-        playSfx('damageHit');
-        triggerHaptic('hit');
-        spawnVfx(
-          {
-            kind: 'SLASH',
-            targetKey,
-            element: attackerElement,
-            damageText:
-              targetSlotFromDecl !== null && defenderDamage > 0
-                ? `−${defenderDamage.toLocaleString()}`
-                : undefined,
-          },
-          280,
-        );
-      }
-    }
-
-    // 6. Floating Damage & Cost Popups
-    for (const ev of newEvents) {
-      if (
-        (ev.type === 'COMBAT_DAMAGE' ||
-          ev.type === 'EFFECT_DAMAGE' ||
-          ev.type === 'PAY_HP_COST') &&
-        ev.actor !== undefined
-      ) {
-        const amount = Number(ev.details?.amount ?? 0);
-        const kind =
-          ev.type === 'COMBAT_DAMAGE'
-            ? 'COMBAT'
-            : ev.type === 'PAY_HP_COST'
-              ? 'COST'
-              : 'EFFECT';
-        spawnDamagePopup(ev.actor, amount, kind);
-        if (ev.type === 'EFFECT_DAMAGE') {
-          playSfx('damageHit');
-          triggerHaptic('hit');
-          triggerHitShake(`commander-hp-${ev.actor}`);
-        }
-      }
-    }
-
-    // 7. Lethal Finisher (0 HP shake + wider flash + Victory/Defeat fanfare)
-    if (prevState.winner === null && next.winner !== null) {
-      if (next.winReason === 'HP_ZERO') {
-        setLethalShaking(true);
-        setVictoryDelayActive(true);
-        spawnVfx({ kind: 'LETHAL_FLASH' }, 340);
-        triggerHaptic('lethal');
-        window.setTimeout(() => setLethalShaking(false), 270);
-        window.setTimeout(() => setVictoryDelayActive(false), 300);
-      }
-      const playerWon = isVsAi
-        ? next.winner === humanPlayerId
-        : next.winner !== 'DRAW';
-      window.setTimeout(() => {
-        playSfx(playerWon ? 'victory' : 'defeat');
-      }, 120);
-    }
-
-    // 8. Blind Discard Reveal Modal
-    const blindDiscardEvents = newEvents.filter(
-      (ev) => ev.type === 'CARD_DISCARDED' && ev.details?.blindReveal === true,
-    );
-    if (blindDiscardEvents.length > 0) {
-      const targetPId = Number(
-        blindDiscardEvents[0].details?.targetPlayerId ?? 0,
-      ) as PlayerId;
-      setBlindDiscardReveal({
-        targetPlayerName: next.players[targetPId].name,
-        cards: blindDiscardEvents.map((ev) => ({
-          cardId: String(ev.details?.cardId ?? ''),
-          cardName: String(ev.details?.cardName ?? ''),
-        })),
       });
     }
+
+    const plan = buildPresentationPlan({
+      prevState,
+      nextState: next,
+      action,
+      newEvents,
+      activeUniverse,
+      isVsAi,
+      humanPlayerId,
+      bottomPlayerId,
+      prevClashLinks,
+      speed: battleSpeed,
+      reducedMotion: prefersReducedMotion(),
+    });
+
+    resetPlaybackQueue();
+
+    const hasTimedBeats = plan.beats.some((b) => b.durationMs > 0);
+    if (aiActionSummary) {
+      showAiActionBanner(aiActionSummary, hasTimedBeats);
+    }
+
+    if (plan.beats.length === 0) {
+      if (plan.blindDiscardReveal) {
+        setBlindDiscardReveal(plan.blindDiscardReveal);
+      }
+      return;
+    }
+
+    const pb = playbackRef.current;
+    const gen = pb.generation;
+    pb.beats = plan.beats;
+    pb.index = 0;
+    pb.deferredBlindDiscard = plan.blindDiscardReveal;
+
+    setGhostUnits(plan.initialGhosts);
+    setVisualHpOverrides(plan.holdHpOverrides);
+    setPlaybackQueueBusy(true);
+    stepPlayback(0, gen);
   };
 
   const runAction = (action: GameAction) => {
@@ -875,7 +927,7 @@ export function BattleApp() {
       setPendingAttack(null);
       clearSelection();
 
-      applyEventsFeedback(prevState, prevLogLen, next);
+      applyEventsFeedback(prevState, prevLogLen, next, action);
 
       // In Hotseat Sandbox mode only, auto-swap viewpoint when control switches
       if (!isVsAi) {
@@ -901,8 +953,8 @@ export function BattleApp() {
     }
   };
 
-  // Paced AI Turn Execution (~550ms per action); pauses cleanly on human Trap Clash,
-  // Blind Discard reveals, Special Unit reveal banners, and Deck Editor view!
+  // Synchronized AI Turn Execution: waits until the Event Presentation Queue drains,
+  // then applies a context-sensitive lead-in delay (~350ms draw / ~450ms deploy / ~600ms attack/spell)
   useEffect(() => {
     if (
       screen !== 'BATTLE' ||
@@ -910,29 +962,44 @@ export function BattleApp() {
       setupOpen ||
       state.winner !== null ||
       blindDiscardReveal !== null ||
-      revealBanner !== null ||
+      playbackQueueBusy ||
       controllingPlayer !== aiPlayerId
     ) {
       return;
     }
 
+    let plannedAction: GameAction;
+    try {
+      plannedAction = chooseBotAction(state, aiPlayerId);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? `AI error: ${err.message}` : 'AI error',
+      );
+      return;
+    }
+
+    const delayMs = getAiLeadInDelayMs(
+      plannedAction,
+      battleSpeed,
+      prefersReducedMotion(),
+    );
+
     const timer = window.setTimeout(() => {
       try {
         const prevState = state;
-        const aiAction = chooseBotAction(state, aiPlayerId);
-        const summary = describeBotAction(state, aiAction);
+        const summary = describeBotAction(state, plannedAction);
         const prevLogLen = state.log.length;
-        const next = dispatch(state, aiAction);
+        const next = dispatch(state, plannedAction);
         setState(next);
         setTargeting(null);
         setPendingAttack(null);
-        applyEventsFeedback(prevState, prevLogLen, next, summary);
+        applyEventsFeedback(prevState, prevLogLen, next, plannedAction, summary);
       } catch (err) {
         showToast(
           err instanceof Error ? `AI error: ${err.message}` : 'AI error',
         );
       }
-    }, AI_STEP_DELAY_MS);
+    }, delayMs);
 
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -944,7 +1011,8 @@ export function BattleApp() {
     controllingPlayer,
     aiPlayerId,
     blindDiscardReveal,
-    revealBanner,
+    playbackQueueBusy,
+    battleSpeed,
   ]);
 
   const handleStartConfiguredMatch = (nextConfig: MatchConfig) => {
@@ -957,40 +1025,46 @@ export function BattleApp() {
     setViewingPlayer(built.humanPlayerId);
     setSetupOpen(false);
     setHasStartedMatch(true);
+    resetPlaybackQueue();
+    clearAllTransientTimers();
+    clearAiToastTimer();
+    aiToastActiveRef.current = false;
     clearSelection();
     setTargeting(null);
     setPendingAttack(null);
     setZoneBrowser(null);
     setErrorToast(null);
-    setRevealBanner(null);
     setBlindDiscardReveal(null);
     setAiToast(null);
     setDamagePopups({ 0: [], 1: [] });
+    setBoardDamagePills([]);
     setTransientArrow(null);
-    setFlippingZoneKey(null);
+    setFlipState(null);
     setHitShakeKey(null);
-    setResolvingClashPulse({});
     setVfxItems([]);
+    setActiveFlights([]);
+    setLandingZoneKeys([]);
     setLungeState(null);
     setLethalShaking(false);
-    setVictoryDelayActive(false);
-    prevClashStackRef.current = [];
-    playSfx('phaseShift');
 
-    if (nextConfig.mode === 'VS_AI') {
-      const goesFirst = built.humanPlayerId === 0;
-      triggerPhaseSlice(
-        goesFirst ? 'YOUR TURN' : 'ENEMY TURN',
-        'Turn 1 • Duel Start',
-        goesFirst ? 'turn-you' : 'turn-enemy',
-      );
-    } else {
-      triggerPhaseSlice(
-        built.state.players[0].name.toUpperCase(),
-        'Turn 1 • Hotseat Start',
-        'turn-you',
-      );
-    }
+    // Run Opening 4-Card Staggered Deal (card-back only) -> Turn 1 Phase Slice
+    const dealPlan = buildOpeningDealPlan({
+      state: built.state,
+      bottomPlayerId: built.humanPlayerId,
+      isVsAi: nextConfig.mode === 'VS_AI',
+      humanPlayerId: built.humanPlayerId,
+      speed: battleSpeed,
+      reducedMotion: prefersReducedMotion(),
+    });
+    const pb = playbackRef.current;
+    const gen = pb.generation;
+    pb.beats = dealPlan.beats;
+    pb.index = 0;
+    pb.deferredBlindDiscard = null;
+    setPlaybackQueueBusy(true);
+    scheduleTransient(() => {
+      stepPlayback(0, gen);
+    }, 30);
   };
 
   const handleQuickRematch = () => {
@@ -1496,6 +1570,7 @@ export function BattleApp() {
   const playerSlotOrder: ZoneSlotIndex[] = [0, 1, 2];
 
   const showHumanPromptModal =
+    !playbackQueueBusy &&
     !isAiControlling &&
     state.pendingPrompt !== null &&
     (!isVsAi || state.pendingPrompt.playerId === humanPlayerId);
@@ -1565,6 +1640,15 @@ export function BattleApp() {
   const bottomPrimaryAffinity = getPlayerPrimaryAffinity(bottomPlayerId);
 
   const handleUniverseSwitched = () => {
+    resetPlaybackQueue();
+    clearAllTransientTimers();
+    clearAiToastTimer();
+    aiToastActiveRef.current = false;
+    setActiveFlights([]);
+    setVfxItems([]);
+    setBoardDamagePills([]);
+    setLandingZoneKeys([]);
+    setFlipState(null);
     const latestDecks = loadCustomDecks();
     setSavedDecks(latestDecks);
     setHasStartedMatch(false);
@@ -1696,6 +1780,7 @@ export function BattleApp() {
                 Auto
               </button>
             )}
+            <SpeedToggleButton />
             <MuteToggleButton />
             <button
               type="button"
@@ -1714,36 +1799,18 @@ export function BattleApp() {
             ⚠ {errorToast}
           </div>
         )}
-        {!errorToast && revealBanner && (
-          <div className="effect-banner-slide pointer-events-none absolute inset-x-2.5 top-[52px] z-40 rounded-xl border-2 border-amber-300/85 bg-gradient-to-r from-[#2c1a05]/95 via-[#131726]/95 to-[#1f1035]/95 px-3 py-2 text-left shadow-[0_0_28px_rgba(251,191,36,0.45)] backdrop-blur-md">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[9.5px] font-black uppercase tracking-[0.14em] text-amber-300">
-                ✦{' '}
-                {revealBanner.activatesOnFlip
-                  ? `${revealBanner.subtype.toUpperCase()}: ${revealBanner.cardName.toUpperCase()}`
-                  : `REVEALED: ${revealBanner.cardName.toUpperCase()}`}
-              </span>
-              <span
-                className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[8px] font-black uppercase ${
-                  revealBanner.activatesOnFlip
-                    ? 'border-emerald-300/60 bg-emerald-500/25 text-emerald-100'
-                    : 'border-slate-700 bg-slate-800 text-slate-400'
-                }`}
-              >
-                {revealBanner.activatesOnFlip ? 'Active' : 'No Flip Trigger'}
-              </span>
-            </div>
-            <p className="mt-0.5 text-[10.5px] leading-snug text-amber-50/95">
-              {revealBanner.text}
-            </p>
-          </div>
+        {!errorToast && effectSpotlight && (
+          <EffectSpotlightBanner
+            spotlight={effectSpotlight}
+            onSkip={skipCurrentSpotlightBeat}
+          />
         )}
-        {!errorToast && !revealBanner && aiToast && (
+        {!errorToast && !effectSpotlight && aiToast && (
           <div className="pointer-events-none absolute inset-x-4 top-[52px] z-30 rounded-full border border-orange-400/55 bg-slate-950/92 px-3 py-1 text-center text-[10px] font-extrabold tracking-wide text-orange-200 shadow-lg backdrop-blur">
             {aiToast}
           </div>
         )}
-        {!errorToast && !revealBanner && !aiToast && swapBanner && (
+        {!errorToast && !effectSpotlight && !aiToast && swapBanner && (
           <div className="pointer-events-none absolute inset-x-4 top-[52px] z-30 rounded-full border border-amber-400/50 bg-amber-950/90 px-3 py-1 text-center text-[10px] font-extrabold tracking-wide text-amber-200 shadow-lg">
             ⇄ {swapBanner}
           </div>
@@ -1786,7 +1853,11 @@ export function BattleApp() {
           />
 
           {/* Lightweight Pointer-Events-None Combat & Destruction VFX Overlay */}
-          <VfxOverlay containerRef={tableContainerRef} items={vfxItems} />
+          <VfxOverlay
+            containerRef={tableContainerRef}
+            items={vfxItems}
+            damagePills={boardDamagePills}
+          />
 
           {/* Top Opponent Player HUD */}
           <CommanderHud
@@ -1794,7 +1865,7 @@ export function BattleApp() {
             name={topPlayer.name}
             playerTitle={activeUniverse.glossary.playerTitle}
             primaryAffinity={topPrimaryAffinity}
-            hp={topPlayer.hp}
+            hp={visualHpOverrides?.[topPlayerId] ?? topPlayer.hp}
             handCount={topPlayer.hand.length}
             isActive={state.activePlayer === topPlayerId}
             position="top"
@@ -1857,6 +1928,7 @@ export function BattleApp() {
                   heightClass="aspect-[4/5]"
                   label="Resv"
                   zoneKey={`reserve-${topPlayerId}`}
+                  shuffleTick={reserveShuffleTick[topPlayerId]}
                   title={`${topPlayer.name}'s Reserve Zone (${topPlayer.reserveZone.length} cards)`}
                 />
 
@@ -1886,6 +1958,8 @@ export function BattleApp() {
                             slot,
                           )}
                           isTargetable={targetable}
+                          isLanding={landingZoneKeys.includes(zoneKey)}
+                          isFlightHidden={hiddenFlightZones.includes(zoneKey)}
                           clashLinkNumber={clashLinkByZone[zoneKey] ?? null}
                           isSelected={
                             inspected?.kind === 'STRATEGY' &&
@@ -1925,6 +1999,7 @@ export function BattleApp() {
                   zoneKey={`fallen-${topPlayerId}`}
                   voidCount={topPlayer.voidZone.length}
                   voidBadgeSide="right"
+                  voidBadgeKey={`void-${topPlayerId}`}
                   onOpenZone={() =>
                     setZoneBrowser({ zone: 'FALLEN', playerId: topPlayerId })
                   }
@@ -1934,22 +2009,27 @@ export function BattleApp() {
                 />
 
                 {oppSlotOrder.map((slot) => {
-                  const unit = topPlayer.deploymentZones[slot];
-                  const stats = unit
-                    ? getEffectiveStats(state, topPlayerId, slot)
-                    : null;
+                  const zoneKey = `deploy-${topPlayerId}-${slot}`;
+                  const liveUnit = topPlayer.deploymentZones[slot];
+                  const ghost = ghostUnits[zoneKey];
+                  const useGhost = Boolean(ghost && (ghost.overrideLive || !liveUnit));
+                  const unit = useGhost ? ghost!.unit : liveUnit;
+                  const stats = useGhost
+                    ? ghost!.stats
+                    : liveUnit
+                      ? getEffectiveStats(state, topPlayerId, slot)
+                      : null;
                   const targetable = isDeploymentSlotTargetable(
                     topPlayerId,
                     slot,
                   );
-                  const zoneKey = `deploy-${topPlayerId}-${slot}`;
 
                   // Live Break / Fortify / Open Flank badge directly on face-up target units during attack selection
                   let matchupBadge: ElementalOutcome | null = null;
                   if (
                     targeting?.kind === 'ATTACK_TARGET' &&
-                    unit &&
-                    unit.faceUp &&
+                    liveUnit &&
+                    liveUnit.faceUp &&
                     targetable
                   ) {
                     matchupBadge = previewCombat(
@@ -1990,7 +2070,11 @@ export function BattleApp() {
                           isTargetable={targetable}
                           matchupBadge={matchupBadge}
                           clashLinkNumber={clashLinkByZone[zoneKey] ?? null}
-                          isFlipping={flippingZoneKey === zoneKey}
+                          flipMode={
+                            flipState?.zoneKey === zoneKey ? flipState.mode : null
+                          }
+                          isLanding={landingZoneKeys.includes(zoneKey)}
+                          isFlightHidden={hiddenFlightZones.includes(zoneKey)}
                           isHitShaking={hitShakeKey === zoneKey}
                           lungeDirection={
                             lungeState?.zoneKey === zoneKey
@@ -2026,6 +2110,8 @@ export function BattleApp() {
                       variant="field"
                       zoneKind="field"
                       isSelected={inspected?.kind === 'DIVINE_INTERVENTION'}
+                      isLanding={landingZoneKeys.includes('field')}
+                      isFlightHidden={hiddenFlightZones.includes('field')}
                       clashLinkNumber={clashLinkByZone['field'] ?? null}
                       onClick={() => {
                         if (inspected?.kind === 'DIVINE_INTERVENTION' && !drawerOpen) {
@@ -2119,6 +2205,8 @@ export function BattleApp() {
                       variant="field"
                       zoneKind="field"
                       isSelected={inspected?.kind === 'DIVINE_INTERVENTION'}
+                      isLanding={landingZoneKeys.includes('field')}
+                      isFlightHidden={hiddenFlightZones.includes('field')}
                       clashLinkNumber={clashLinkByZone['field'] ?? null}
                       onClick={() => {
                         if (inspected?.kind === 'DIVINE_INTERVENTION' && !drawerOpen) {
@@ -2140,10 +2228,16 @@ export function BattleApp() {
                 </div>
 
                 {playerSlotOrder.map((slot) => {
-                  const unit = bottomPlayer.deploymentZones[slot];
-                  const stats = unit
-                    ? getEffectiveStats(state, bottomPlayerId, slot)
-                    : null;
+                  const zoneKey = `deploy-${bottomPlayerId}-${slot}`;
+                  const liveUnit = bottomPlayer.deploymentZones[slot];
+                  const ghost = ghostUnits[zoneKey];
+                  const useGhost = Boolean(ghost && (ghost.overrideLive || !liveUnit));
+                  const unit = useGhost ? ghost!.unit : liveUnit;
+                  const stats = useGhost
+                    ? ghost!.stats
+                    : liveUnit
+                      ? getEffectiveStats(state, bottomPlayerId, slot)
+                      : null;
                   const targetable = isDeploymentSlotTargetable(
                     bottomPlayerId,
                     slot,
@@ -2151,18 +2245,46 @@ export function BattleApp() {
                   const selectedTarget =
                     targeting?.kind === 'PROMOTE_SACRIFICES' &&
                     targeting.selectedSacrifices.includes(slot);
+                  const hasReadyActiveEffect = (() => {
+                    if (
+                      state.phase !== 'ACTION' ||
+                      !liveUnit ||
+                      !liveUnit.faceUp
+                    ) {
+                      return false;
+                    }
+                    const c = activeUniverse.getCardById(liveUnit.instance.cardId);
+                    if (
+                      !c ||
+                      (c.category !== 'Special Unit' &&
+                        c.category !== 'Evolved Unit') ||
+                      c.subtype !== 'Active (Once per turn)'
+                    ) {
+                      return false;
+                    }
+                    const eff = getActiveUnitEffectTargets(
+                      state,
+                      bottomPlayerId,
+                      slot,
+                    );
+                    return Boolean(eff.canActivate ?? eff.eligible.length > 0);
+                  })();
                   const canActNow =
                     !isAiControlling &&
+                    !playbackQueueBusy &&
+                    state.winner === null &&
+                    state.pendingPrompt === null &&
+                    state.clash === null &&
                     state.activePlayer === bottomPlayerId &&
-                    unit !== null &&
+                    liveUnit !== null &&
                     ((state.phase === 'COMBAT' &&
-                      unit.faceUp &&
-                      unit.stance === 'ATTACK' &&
-                      !unit.hasAttackedThisTurn) ||
+                      liveUnit.faceUp &&
+                      liveUnit.stance === 'ATTACK' &&
+                      !liveUnit.hasAttackedThisTurn) ||
                       (state.phase === 'ACTION' &&
-                        (!unit.faceUp || unit.stance === 'DEFENSE') &&
-                        canSwitchStance(state, bottomPlayerId, slot)));
-                  const zoneKey = `deploy-${bottomPlayerId}-${slot}`;
+                        (((!liveUnit.faceUp || liveUnit.stance === 'DEFENSE') &&
+                          canSwitchStance(state, bottomPlayerId, slot)) ||
+                          hasReadyActiveEffect)));
 
                   return (
                     <div
@@ -2195,7 +2317,11 @@ export function BattleApp() {
                           isTargetable={targetable}
                           isSelectedTarget={selectedTarget}
                           clashLinkNumber={clashLinkByZone[zoneKey] ?? null}
-                          isFlipping={flippingZoneKey === zoneKey}
+                          flipMode={
+                            flipState?.zoneKey === zoneKey ? flipState.mode : null
+                          }
+                          isLanding={landingZoneKeys.includes(zoneKey)}
+                          isFlightHidden={hiddenFlightZones.includes(zoneKey)}
                           isHitShaking={hitShakeKey === zoneKey}
                           lungeDirection={
                             lungeState?.zoneKey === zoneKey
@@ -2230,6 +2356,7 @@ export function BattleApp() {
                   zoneKey={`fallen-${bottomPlayerId}`}
                   voidCount={bottomPlayer.voidZone.length}
                   voidBadgeSide="left"
+                  voidBadgeKey={`void-${bottomPlayerId}`}
                   onOpenZone={() =>
                     setZoneBrowser({ zone: 'FALLEN', playerId: bottomPlayerId })
                   }
@@ -2288,6 +2415,8 @@ export function BattleApp() {
                             slot,
                           )}
                           isTargetable={targetable}
+                          isLanding={landingZoneKeys.includes(zoneKey)}
+                          isFlightHidden={hiddenFlightZones.includes(zoneKey)}
                           clashLinkNumber={clashLinkByZone[zoneKey] ?? null}
                           isSelected={
                             inspected?.kind === 'STRATEGY' &&
@@ -2313,6 +2442,7 @@ export function BattleApp() {
                   heightClass="aspect-[4/5]"
                   label="Resv"
                   zoneKey={`reserve-${bottomPlayerId}`}
+                  shuffleTick={reserveShuffleTick[bottomPlayerId]}
                   title={`${bottomPlayer.name}'s Reserve Zone (${bottomPlayer.reserveZone.length} cards)`}
                 />
               </div>
@@ -2325,7 +2455,7 @@ export function BattleApp() {
             name={bottomPlayer.name}
             playerTitle={activeUniverse.glossary.playerTitle}
             primaryAffinity={bottomPrimaryAffinity}
-            hp={bottomPlayer.hp}
+            hp={visualHpOverrides?.[bottomPlayerId] ?? bottomPlayer.hp}
             handCount={bottomPlayer.hand.length}
             isActive={state.activePlayer === bottomPlayerId}
             position="bottom"
@@ -2337,12 +2467,13 @@ export function BattleApp() {
         </div>
 
         {/* === ONE-THUMB OVERLAPPING HAND FAN + FLOATING CONTEXTUAL ACTION PILLS === */}
-        <section className="relative z-20 shrink-0 bg-gradient-to-t from-[#03050a] via-[#060912] to-[#0a0f1c] px-1.5 pb-1.5 pt-1">
-          {/* Floating High-Contrast Action Pills Directly Above the Lifted Card (never covers Commander HUD) */}
+        {/* Note: intentionally omits z-index so [data-floating-actions] (z-[38]) is never trapped below FloatingCardInspector (z-[35]) */}
+        <section className="relative shrink-0 bg-gradient-to-t from-[#03050a] via-[#060912] to-[#0a0f1c] px-1.5 pb-1.5 pt-1">
+          {/* Floating High-Contrast Action Pills Directly Above the Lifted Card (strictly above FloatingCardInspector z-[35], below Drawer z-40 / Modals z-50) */}
           {floatingActions.length > 0 && (
             <div
               data-floating-actions="true"
-              className="pointer-events-auto absolute inset-x-2 top-0.5 z-40 flex flex-col items-center gap-0.5"
+              className="pointer-events-auto absolute inset-x-2 top-0.5 z-[38] flex flex-col items-center gap-0.5"
             >
               <div className="flex flex-wrap items-center justify-center gap-1.5">
                 {floatingActions.map((act) => {
@@ -2377,7 +2508,10 @@ export function BattleApp() {
           )}
 
           {/* Overlapping Horizontal Hand Fan */}
-          <div className="hand-scroll flex min-h-[156px] items-end justify-center overflow-x-auto px-3 pb-1 pt-12">
+          <div
+            data-hand-anchor="bottom"
+            className="hand-scroll flex min-h-[156px] items-end justify-center overflow-x-auto px-3 pb-1 pt-12"
+          >
             {bottomPlayer.hand.length === 0 ? (
               <div className="flex h-[104px] w-full items-center justify-center rounded-lg border border-dashed border-slate-800 text-xs text-slate-600">
                 Hand is empty
@@ -2388,6 +2522,9 @@ export function BattleApp() {
                   const isLifted =
                     inspected?.kind === 'HAND' &&
                     inspected.instance.instanceId === inst.instanceId;
+                  const isIncomingFlight = hiddenFlightHandIds.includes(
+                    inst.instanceId,
+                  );
                   const count = bottomPlayer.hand.length;
                   const mid = (count - 1) / 2;
                   const fanAngle = isLifted ? 0 : (idx - mid) * 2.2;
@@ -2407,7 +2544,11 @@ export function BattleApp() {
                         transform: `rotate(${fanAngle}deg)`,
                         zIndex: isLifted ? 30 : idx + 1,
                       }}
-                      className={`relative transition-transform duration-150 ${overlapCls}`}
+                      className={`relative transition-all duration-200 ease-out motion-reduce:transition-none ${overlapCls} ${
+                        isIncomingFlight
+                          ? 'opacity-0 pointer-events-none'
+                          : 'hand-card-enter'
+                      }`}
                     >
                       <CardTile
                         cardId={inst.cardId}
@@ -2435,6 +2576,9 @@ export function BattleApp() {
             )}
           </div>
         </section>
+
+        {/* === FLAT SCREEN-SPACE CARD FLIGHT LAYER (pointer-events-none, z-[36]) === */}
+        <CardFlightLayer containerRef={shellRef} flights={activeFlights} />
 
         {/* === ANCHORED FLOATING CARD INSPECTOR (Viewport-clamped inside max-w-[430px] / 100dvh) === */}
         {!drawerOpen && inspected && (
@@ -2624,8 +2768,8 @@ export function BattleApp() {
           onUniverseSwitched={handleUniverseSwitched}
         />
 
-        {/* Victory / Rematch Overlay (briefly delayed on 0 HP lethal for dramatic flash + shake) */}
-        {state.winner !== null && !setupOpen && !victoryDelayActive && (
+        {/* Victory / Rematch Overlay (waits cleanly for Event Presentation Queue + Lethal beat to finish) */}
+        {state.winner !== null && !setupOpen && !playbackQueueBusy && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
             <div className="w-full max-w-[360px] rounded-2xl border border-amber-400/70 bg-gradient-to-b from-slate-900 via-slate-950 to-black p-6 text-center shadow-[0_0_50px_rgba(251,191,36,0.35)]">
               <div className="text-3xl">🏆</div>

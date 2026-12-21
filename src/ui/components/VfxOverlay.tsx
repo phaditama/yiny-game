@@ -2,7 +2,7 @@ import { useLayoutEffect, useState, type RefObject } from 'react';
 import type { ElementType } from '../../data/types';
 
 export type VfxItem =
-  | { id: number; kind: 'SLASH'; targetKey: string; element?: ElementType | null; damageText?: string }
+  | { id: number; kind: 'SLASH'; targetKey: string; element?: ElementType | null }
   | { id: number; kind: 'BLOCKED_SPARK'; targetKey: string }
   | { id: number; kind: 'DESTROY_EXPLOSION'; targetKey: string; element?: ElementType | null }
   | { id: number; kind: 'FALLEN_FADE'; fromKey: string; toKey: string }
@@ -17,9 +17,16 @@ export type VfxItem =
   | { id: number; kind: 'RELIC_SNAP'; fromKey: string; toKey: string }
   | { id: number; kind: 'LETHAL_FLASH' };
 
+export interface BoardDamagePillItem {
+  id: number;
+  targetKey: string;
+  text: string;
+}
+
 interface VfxOverlayProps {
   containerRef: RefObject<HTMLDivElement | null>;
   items: VfxItem[];
+  damagePills?: BoardDamagePillItem[];
 }
 
 interface Point {
@@ -56,15 +63,21 @@ function measureZoneCenter(
   };
 }
 
-export function VfxOverlay({ containerRef, items }: VfxOverlayProps) {
+export function VfxOverlay({
+  containerRef,
+  items,
+  damagePills = [],
+}: VfxOverlayProps) {
   const [coords, setCoords] = useState<
     Record<number, { p1?: Point; p2?: Point }>
   >({});
+  const [pillCoords, setPillCoords] = useState<Record<number, Point>>({});
 
   useLayoutEffect(() => {
     const container = containerRef.current;
-    if (!container || items.length === 0) {
+    if (!container || (items.length === 0 && damagePills.length === 0)) {
       setCoords({});
+      setPillCoords({});
       return;
     }
 
@@ -87,6 +100,13 @@ export function VfxOverlay({ containerRef, items }: VfxOverlayProps) {
         }
       }
       setCoords(next);
+
+      const nextPills: Record<number, Point> = {};
+      for (const pill of damagePills) {
+        const p = measureZoneCenter(container, pill.targetKey);
+        if (p) nextPills[pill.id] = p;
+      }
+      setPillCoords(nextPills);
     };
 
     compute();
@@ -102,9 +122,9 @@ export function VfxOverlay({ containerRef, items }: VfxOverlayProps) {
       window.removeEventListener('resize', compute);
       observer?.disconnect();
     };
-  }, [containerRef, items]);
+  }, [containerRef, items, damagePills]);
 
-  if (items.length === 0) return null;
+  if (items.length === 0 && damagePills.length === 0) return null;
 
   return (
     <div
@@ -252,11 +272,6 @@ export function VfxOverlay({ containerRef, items }: VfxOverlayProps) {
                   strokeLinecap="round"
                 />
               </svg>
-              {item.damageText && (
-                <span className="damage-popup-anim pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 whitespace-nowrap rounded-full border border-rose-300 bg-rose-700/95 px-2 py-0.5 font-mono text-xs font-black text-white shadow-lg">
-                  {item.damageText}
-                </span>
-              )}
             </div>
           );
         }
@@ -496,6 +511,23 @@ export function VfxOverlay({ containerRef, items }: VfxOverlayProps) {
         }
 
         return null;
+      })}
+
+      {/* Independent Board Damage Pills (full 950ms animation decoupled from 280ms SLASH) */}
+      {damagePills.map((pill) => {
+        const pt = pillCoords[pill.id];
+        if (!pt) return null;
+        return (
+          <div
+            key={pill.id}
+            style={{ left: `${pt.x}px`, top: `${pt.y}px` }}
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+          >
+            <span className="damage-popup-anim pointer-events-none absolute left-1/2 -top-3 -translate-x-1/2 whitespace-nowrap rounded-full border border-rose-300 bg-rose-700/95 px-2 py-0.5 font-mono text-xs font-black text-white shadow-[0_4px_14px_rgba(0,0,0,0.85)]">
+              {pill.text}
+            </span>
+          </div>
+        );
       })}
     </div>
   );

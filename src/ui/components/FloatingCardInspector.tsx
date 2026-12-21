@@ -38,8 +38,10 @@ interface FloatingPosition {
   left: number;
   top: number;
   width: number;
+  maxHeight: number;
   caretX: number;
   placement: 'above' | 'below';
+  compact: boolean;
 }
 
 function resolveAnchorSelector(selected: InspectedLocation): string | null {
@@ -91,6 +93,7 @@ export function FloatingCardInspector({
       if (target.closest('[data-floating-inspector="true"]')) return;
       if (target.closest('[data-floating-actions="true"]')) return;
       if (target.closest('[data-card-interactive="true"]')) return;
+      if (target.closest('[data-effect-spotlight="true"]')) return;
       onDismiss();
     };
 
@@ -109,36 +112,77 @@ export function FloatingCardInspector({
       return;
     }
 
+    const CARET_PILL_CLEARANCE = 14; // >= 14px above floating action pills (clears 6px caret + air gap)
+    const LIFTED_CARD_CLEARANCE = 12; // >= 12px above lifted hand card visual top
+    const LIFTED_CARD_HEADROOM = 22; // Reserves -translate-y-4 (16px) + scale-105 (~3px) + buffer on frame 0
+
     const computePosition = () => {
       const container = containerRef.current;
       if (!container) return;
       const cRect = container.getBoundingClientRect();
       if (cRect.width === 0 || cRect.height === 0) return;
 
-      const cardW = Math.min(238, Math.max(200, Math.round(cRect.width - 24)));
-      const cardH = cardRef.current?.offsetHeight || 276;
+      const compact =
+        cRect.height < 740 || (hasFloatingActions && cRect.height < 780);
+      const cardW = compact
+        ? Math.min(212, Math.max(196, Math.round(cRect.width - 28)))
+        : Math.min(234, Math.max(200, Math.round(cRect.width - 24)));
+      const fallbackCardH = compact ? 248 : 284;
+      const cardH = cardRef.current?.offsetHeight || fallbackCardH;
       const padX = 10;
       const topMin = 44; // Keep top control header unobstructed
-      const bottomSafe = hasFloatingActions ? 172 : 14;
-      const topMax = Math.max(topMin, cRect.height - bottomSafe - cardH);
+
+      const actionsEl = hasFloatingActions
+        ? (container.querySelector('[data-floating-actions="true"]') as HTMLElement | null)
+        : null;
+      const actionsTop = actionsEl
+        ? actionsEl.getBoundingClientRect().top - cRect.top
+        : null;
 
       const selector = resolveAnchorSelector(selected);
       const anchorEl = selector
         ? (container.querySelector(selector) as HTMLElement | null)
         : null;
 
+      // Determine strict bottom boundary from real DOM bounds (never covering pills or lifted card)
+      let safeBottomEdge = hasFloatingActions
+        ? actionsTop !== null
+          ? Math.floor(actionsTop) - CARET_PILL_CLEARANCE
+          : cRect.height - 178
+        : cRect.height - 14;
+
+      if (selected.kind === 'HAND' && !hasFloatingActions && anchorEl) {
+        const aRect = anchorEl.getBoundingClientRect();
+        const anchorTop = aRect.top - cRect.top;
+        const innerBtn = anchorEl.querySelector('button') as HTMLElement | null;
+        const btnTop = innerBtn
+          ? innerBtn.getBoundingClientRect().top - cRect.top
+          : anchorTop;
+        const visualCardTop = Math.min(anchorTop - LIFTED_CARD_HEADROOM, btnTop);
+        safeBottomEdge = Math.min(
+          safeBottomEdge,
+          Math.floor(visualCardTop) - LIFTED_CARD_CLEARANCE,
+        );
+      }
+
+      const maxHeight = Math.max(176, Math.floor(safeBottomEdge - topMin));
+      const effectiveCardH = Math.min(cardH, maxHeight);
+      const topMax = Math.max(topMin, Math.floor(safeBottomEdge - effectiveCardH));
+
       if (!anchorEl) {
         const left = Math.round((cRect.width - cardW) / 2);
         const top = Math.max(
           topMin,
-          Math.min(topMax, Math.round((cRect.height - cardH) / 2)),
+          Math.min(topMax, Math.round((cRect.height - effectiveCardH) / 2)),
         );
         setPos({
           left,
           top,
           width: cardW,
+          maxHeight,
           caretX: Math.round(cardW / 2),
           placement: 'above',
+          compact,
         });
         return;
       }
@@ -163,35 +207,43 @@ export function FloatingCardInspector({
 
       if (selected.kind === 'HAND') {
         placement = 'above';
-        rawTop = anchorTop - cardH - (hasFloatingActions ? 44 : 12);
+        rawTop = safeBottomEdge - effectiveCardH;
       } else {
         const spaceAbove = anchorTop - topMin;
-        const spaceBelow = cRect.height - bottomSafe - anchorBottom;
+        const spaceBelow = safeBottomEdge - anchorBottom;
         if (anchorCenterY < cRect.height * 0.46 || spaceBelow >= spaceAbove) {
           placement = 'below';
           rawTop = anchorBottom + 10;
         } else {
           placement = 'above';
-          rawTop = anchorTop - cardH - 10;
+          rawTop = anchorTop - effectiveCardH - 10;
         }
       }
 
       const top = Math.max(topMin, Math.min(topMax, Math.round(rawTop)));
-      setPos({ left, top, width: cardW, caretX, placement });
+      setPos({ left, top, width: cardW, maxHeight, caretX, placement, compact });
     };
 
     computePosition();
     const raf = window.requestAnimationFrame(computePosition);
+    // Re-measure right after the 150ms hand-lift transition settles
+    const settleTimer = window.setTimeout(computePosition, 165);
 
     const container = containerRef.current;
+    const actionsEl = container?.querySelector(
+      '[data-floating-actions="true"]',
+    ) as HTMLElement | null;
     let ro: ResizeObserver | null = null;
-    if (container && typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== 'undefined') {
       ro = new ResizeObserver(computePosition);
-      ro.observe(container);
+      if (container) ro.observe(container);
+      if (cardRef.current) ro.observe(cardRef.current);
+      if (actionsEl) ro.observe(actionsEl);
     }
     window.addEventListener('resize', computePosition);
     return () => {
       window.cancelAnimationFrame(raf);
+      window.clearTimeout(settleTimer);
       ro?.disconnect();
       window.removeEventListener('resize', computePosition);
     };
@@ -263,9 +315,10 @@ export function FloatingCardInspector({
   if (!cardId) return null;
 
   const { theme: uniTheme } = activeUniverse;
+  const isCompact = pos?.compact ?? false;
   const stylePos: React.CSSProperties = pos
-    ? { left: pos.left, top: pos.top, width: pos.width }
-    : { left: 16, top: 64, width: 232, opacity: 0 };
+    ? { left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight }
+    : { left: 16, top: 64, width: 212, opacity: 0 };
 
   // Face-down enemy card preview (obsidian card-back style)
   if (hiddenFromViewer) {
@@ -282,7 +335,7 @@ export function FloatingCardInspector({
           background: `linear-gradient(160deg, ${uniTheme.baseMatTint}f5, #090d1a 60%, #04060d 100%)`,
           boxShadow: `0 16px 38px rgba(0,0,0,0.9), 0 0 18px ${backTint}2e`,
         }}
-        className="floating-inspector-pop pointer-events-auto absolute z-35 rounded-2xl border-2 p-2.5 backdrop-blur-md"
+        className={`floating-inspector-pop pointer-events-auto absolute z-[35] flex flex-col rounded-2xl border-2 backdrop-blur-md ${isCompact ? 'p-2' : 'p-2.5'}`}
       >
         {pos && (
           <span
@@ -404,7 +457,7 @@ export function FloatingCardInspector({
         background: `linear-gradient(180deg, ${frameAccent}40 0%, ${uniTheme.baseMatTint}f6 34%, #060913fa 100%)`,
         boxShadow: `0 18px 42px rgba(0,0,0,0.92), 0 0 22px ${frameAccent}40`,
       }}
-      className="floating-inspector-pop pointer-events-auto absolute z-35 rounded-2xl border-2 p-2 backdrop-blur-md"
+      className={`floating-inspector-pop pointer-events-auto absolute z-[35] flex flex-col rounded-2xl border-2 backdrop-blur-md ${isCompact ? 'p-1.5' : 'p-2'}`}
     >
       {/* Anchored Caret Pointer */}
       {pos && (
@@ -511,9 +564,11 @@ export function FloatingCardInspector({
         )}
       </div>
 
-      {/* Framed 16:11 Card Art Window */}
+      {/* Framed Card Art Window (16:9 when compact on shorter viewports, 16:11 otherwise) */}
       <div
-        className="relative mt-1 aspect-[16/11] w-full overflow-hidden rounded-lg border bg-slate-950 shadow-inner"
+        className={`relative mt-1 w-full shrink-0 overflow-hidden rounded-lg border bg-slate-950 shadow-inner ${
+          isCompact ? 'aspect-[16/9]' : 'aspect-[16/11]'
+        }`}
         style={{ borderColor: `${frameAccent}85` }}
       >
         <div
@@ -600,12 +655,16 @@ export function FloatingCardInspector({
       )}
 
       {/* Rules / Lore Text Box */}
-      <div className="mt-1 max-h-[68px] overflow-y-auto rounded-lg border border-white/15 bg-slate-950/90 px-2 py-1.5 text-[9.5px] leading-snug text-slate-100">
+      <div
+        className={`mt-1 min-h-0 flex-1 overflow-y-auto rounded-lg border border-white/15 bg-slate-950/90 px-2 py-1 text-[9.5px] leading-snug text-slate-100 ${
+          isCompact ? 'max-h-[54px]' : 'max-h-[68px]'
+        }`}
+      >
         {displayText}
       </div>
 
       {/* Footer: Zone Label + Expand into CardInspectorDrawer */}
-      <div className="mt-1.5 flex items-center justify-between gap-2 px-0.5">
+      <div className="mt-1 flex shrink-0 items-center justify-between gap-2 px-0.5">
         <span className="truncate text-[8.5px] font-bold uppercase tracking-wider text-slate-400">
           {zoneCaption}
         </span>

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { affinityIndexToElement, isUnitCard } from '../../data';
 import { useUniverse } from '../context/UniverseContext';
 import { getUniverseFrameAccent } from '../styles';
@@ -14,6 +15,8 @@ interface CardStackSlotProps {
   zoneKey?: string;
   voidCount?: number;
   voidBadgeSide?: 'left' | 'right';
+  voidBadgeKey?: string;
+  shuffleTick?: number;
   onOpenZone?: () => void;
   onOpenVoid?: () => void;
 }
@@ -48,12 +51,50 @@ export function CardStackSlot({
   zoneKey,
   voidCount = 0,
   voidBadgeSide = 'left',
+  voidBadgeKey,
+  shuffleTick = 0,
   onOpenZone,
   onOpenVoid,
 }: CardStackSlotProps) {
   const { activeUniverse } = useUniverse();
   const { theme: uniTheme } = activeUniverse;
   const isInteractive = Boolean(onOpenZone);
+
+  const prevCountRef = useRef<number>(count);
+  const prevVoidRef = useRef<number>(voidCount);
+  const prevShuffleRef = useRef<number>(shuffleTick);
+  const [pulsing, setPulsing] = useState<boolean>(false);
+  const [shuffling, setShuffling] = useState<boolean>(false);
+  const [voidPulsing, setVoidPulsing] = useState<boolean>(false);
+
+  // Subtle slot pulse + count bump whenever a card enters or leaves the stack
+  useEffect(() => {
+    if (prevCountRef.current === count) return;
+    prevCountRef.current = count;
+    setPulsing(true);
+    const t = window.setTimeout(() => setPulsing(false), 250);
+    return () => window.clearTimeout(t);
+  }, [count]);
+
+  // Void badge indigo pulse when exiled card count increases
+  useEffect(() => {
+    if (prevVoidRef.current === voidCount) return;
+    const grew = voidCount > prevVoidRef.current;
+    prevVoidRef.current = voidCount;
+    if (!grew) return;
+    setVoidPulsing(true);
+    const t = window.setTimeout(() => setVoidPulsing(false), 380);
+    return () => window.clearTimeout(t);
+  }, [voidCount]);
+
+  // Crisp 2-beat Reserve stack shuffle wobble (~240ms)
+  useEffect(() => {
+    if (shuffleTick === prevShuffleRef.current || shuffleTick <= 0) return;
+    prevShuffleRef.current = shuffleTick;
+    setShuffling(true);
+    const t = window.setTimeout(() => setShuffling(false), 260);
+    return () => window.clearTimeout(t);
+  }, [shuffleTick]);
   const topCard =
     kind === 'fallen' && count > 0 && topCardId
       ? activeUniverse.getCardById(topCardId) ?? null
@@ -175,28 +216,36 @@ export function CardStackSlot({
       data-zone-key={zoneKey}
       className={`relative flex ${heightClass} w-full items-center justify-center`}
     >
-      {isInteractive ? (
-        <button
-          type="button"
-          onClick={onOpenZone}
-          title={title}
-          className="flex h-full w-full cursor-pointer items-center justify-center rounded-md transition hover:brightness-115 active:brightness-125"
-        >
-          {content}
-        </button>
-      ) : (
-        <div
-          title={title}
-          className="flex h-full w-full items-center justify-center rounded-md"
-        >
-          {content}
-        </div>
-      )}
+      <div
+        className={`flex h-full w-full items-center justify-center ${
+          shuffling ? 'stack-shuffle-wobble' : pulsing ? 'stack-slot-pulse' : ''
+        }`}
+      >
+        {isInteractive ? (
+          <button
+            type="button"
+            onClick={onOpenZone}
+            title={title}
+            className="flex h-full w-full cursor-pointer items-center justify-center rounded-md transition hover:brightness-115 active:brightness-125"
+          >
+            {content}
+          </button>
+        ) : (
+          <div
+            title={title}
+            className="flex h-full w-full items-center justify-center rounded-md"
+          >
+            {content}
+          </div>
+        )}
+      </div>
 
       {/* Crisp Flat Count Pill */}
       {count > 0 && (
         <span
-          className={`pointer-events-none absolute -bottom-1.5 left-1/2 z-20 -translate-x-1/2 rounded-full border px-1.5 py-0 font-mono text-[8.5px] font-black leading-tight shadow-[0_2px_8px_rgba(0,0,0,0.9)] ${countPillBorder}`}
+          className={`pointer-events-none absolute -bottom-1.5 left-1/2 z-20 -translate-x-1/2 rounded-full border px-1.5 py-0 font-mono text-[8.5px] font-black leading-tight shadow-[0_2px_8px_rgba(0,0,0,0.9)] ${countPillBorder} ${
+            pulsing ? 'stack-count-bump' : ''
+          }`}
         >
           {count}
         </span>
@@ -206,6 +255,7 @@ export function CardStackSlot({
       {voidCount > 0 && onOpenVoid && (
         <button
           type="button"
+          data-void-badge-key={voidBadgeKey}
           onClick={(e) => {
             e.stopPropagation();
             onOpenVoid();
@@ -213,7 +263,7 @@ export function CardStackSlot({
           title="Open Void Zone (Exiled)"
           className={`absolute -top-1.5 z-30 rounded-full border border-purple-300 bg-purple-950/95 px-1.5 py-0.5 font-mono text-[8px] font-black text-purple-100 shadow-[0_0_10px_rgba(168,85,247,0.65)] transition hover:bg-purple-900 ${
             voidBadgeSide === 'left' ? '-left-1' : '-right-1'
-          }`}
+          } ${voidPulsing ? 'void-badge-pulse' : ''}`}
         >
           ∅{voidCount}
         </button>
